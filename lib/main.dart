@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_times_service.dart';
 import 'kalimaat_page.dart';
 import 'quran_page.dart';
@@ -368,22 +370,67 @@ class TasbihPage extends StatefulWidget {
   State<TasbihPage> createState() => _TasbihPageState();
 }
 class _TasbihPageState extends State<TasbihPage> {
-  int count = 0; int target = 33; String zikr = 'SubhanAllah';
+  int count = 0;
+  int target = 33;
+  String zikr = 'SubhanAllah';
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      count = prefs.getInt('tasbih_count') ?? 0;
+      target = prefs.getInt('tasbih_target') ?? 33;
+      zikr = prefs.getString('tasbih_zikr') ?? 'SubhanAllah';
+      _ready = true;
+    });
+  }
+
+  Future<void> _saveProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tasbih_count', count);
+    await prefs.setInt('tasbih_target', target);
+    await prefs.setString('tasbih_zikr', zikr);
+  }
+
+  void _increment() {
+    setState(() => count++);
+    _saveProgress();
+    if (count == target && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Alhamdulillah! $target zikr complete.')),
+      );
+    }
+  }
+
+  void _reset() {
+    setState(() => count = 0);
+    _saveProgress();
+  }
+
   @override
   Widget build(BuildContext context) => DeenBackground(child: Scaffold(
     backgroundColor: Colors.transparent,
     appBar: AppBar(title: const Text('Digital Tasbih'), backgroundColor: Colors.transparent),
-    body: Center(child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+    body: !_ready
+      ? const Center(child: CircularProgressIndicator(color: gold))
+      : Center(child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       DropdownButtonFormField<String>(value: zikr, dropdownColor: deep2, decoration: const InputDecoration(labelText: 'Select Zikr'),
         items: const ['SubhanAllah', 'Alhamdulillah', 'Allahu Akbar', 'Astaghfirullah', 'La ilaha illallah'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-        onChanged: (v) => setState(() => zikr = v ?? zikr)),
+        onChanged: (v) { if (v == null) return; setState(() { zikr = v; count = 0; }); _saveProgress(); }),
       const SizedBox(height: 34),
       DropdownButtonFormField<int>(
         value: target,
         dropdownColor: deep2,
         decoration: const InputDecoration(labelText: 'Round target'),
         items: const [33, 99, 100, 500].map((v) => DropdownMenuItem(value: v, child: Text('$v'))).toList(),
-        onChanged: (v) => setState(() { target = v ?? target; count = 0; }),
+        onChanged: (v) { if (v == null) return; setState(() { target = v; count = 0; }); _saveProgress(); },
       ),
       const SizedBox(height: 14),
       Text(zikr, style: const TextStyle(fontSize: 22, color: gold, fontWeight: FontWeight.bold)),
@@ -391,7 +438,7 @@ class _TasbihPageState extends State<TasbihPage> {
       Text('$count', style: const TextStyle(fontSize: 76, color: cream, fontWeight: FontWeight.w300)),
       Text('Target: $target', style: TextStyle(color: cream.withOpacity(.65))),
       const SizedBox(height: 28),
-      GestureDetector(onTap: () => setState(() => count++), child: Container(
+      GestureDetector(onTap: _increment, child: Container(
         width: 190, height: 190, decoration: BoxDecoration(shape: BoxShape.circle,
           gradient: const LinearGradient(colors: [emerald, deep2]), border: Border.all(color: gold, width: 3),
           boxShadow: [BoxShadow(color: gold.withOpacity(.13), blurRadius: 25)]),
@@ -402,10 +449,12 @@ class _TasbihPageState extends State<TasbihPage> {
       )),
       const SizedBox(height: 24),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        OutlinedButton.icon(onPressed: () => setState(() => count = 0), icon: const Icon(Icons.refresh), label: const Text('Reset')),
+        OutlinedButton.icon(onPressed: _reset, icon: const Icon(Icons.refresh), label: const Text('Reset')),
         const SizedBox(width: 12),
-        OutlinedButton.icon(onPressed: () => setState(() => count = 0), icon: const Icon(Icons.restart_alt), label: const Text('New round')),
+        OutlinedButton.icon(onPressed: _reset, icon: const Icon(Icons.restart_alt), label: const Text('New round')),
       ]),
+      const SizedBox(height: 12),
+      Text('Your count is saved on this device.', style: TextStyle(color: cream.withOpacity(.55), fontSize: 11)),
     ]))),
   ));
 }
@@ -421,6 +470,33 @@ class _QiblaPageState extends State<QiblaPage> {
   final _longitude = TextEditingController();
   double? _bearing;
   String? _error;
+  bool _locating = false;
+
+  Future<void> _useCurrentLocation() async {
+    setState(() { _locating = true; _error = null; });
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) throw Exception('Location services band hain. GPS on karein.');
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission allow karein, ya coordinates manually enter karein.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      if (!mounted) return;
+      _latitude.text = position.latitude.toStringAsFixed(6);
+      _longitude.text = position.longitude.toStringAsFixed(6);
+      _calculate();
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
 
   void _calculate() {
     final lat = double.tryParse(_latitude.text.trim());
@@ -455,9 +531,16 @@ class _QiblaPageState extends State<QiblaPage> {
     body: ListView(padding: const EdgeInsets.all(22), children: [
       const Text('Qibla bearing calculator', style: TextStyle(color: gold, fontSize: 22, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      Text('Apne current location ke latitude aur longitude enter karein. App Kaaba (21.4225° N, 39.8262° E) ki taraf true-north se bearing calculate karegi.',
+      Text('Current location GPS se hasil karein ya latitude aur longitude manually enter karein. App Kaaba (21.4225° N, 39.8262° E) ki taraf true-north se bearing calculate karegi.',
         style: TextStyle(color: cream.withOpacity(.72), height: 1.5)),
       const SizedBox(height: 18),
+      FilledButton.icon(onPressed: _locating ? null : _useCurrentLocation,
+        icon: _locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
+        label: Text(_locating ? 'Finding location…' : 'Use my current location'),
+        style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: deep)),
+      const SizedBox(height: 12),
+      const Center(child: Text('Or enter coordinates manually', style: TextStyle(color: cream))),
+      const SizedBox(height: 12),
       TextField(controller: _latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
         decoration: const InputDecoration(labelText: 'Latitude', hintText: 'e.g. 31.5204')),
       const SizedBox(height: 10),
