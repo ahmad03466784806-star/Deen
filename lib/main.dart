@@ -575,39 +575,230 @@ class FilesPage extends StatefulWidget {
   @override
   State<FilesPage> createState() => _FilesPageState();
 }
+
 class _FilesPageState extends State<FilesPage> {
-  final List<String> files = ['My Quran Notes.pdf', 'Dua Collection.docx', 'Ramadan Plan.pdf'];
-  void addFile() => showDialog(context: context, builder: (ctx) {
-    final c = TextEditingController();
-    return AlertDialog(backgroundColor: deep2, title: const Text('Add file entry'),
-      content: TextField(controller: c, decoration: const InputDecoration(hintText: 'Enter file name')),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () { if (c.text.trim().isNotEmpty) setState(() => files.add(c.text.trim())); Navigator.pop(ctx); }, child: const Text('Add'))]);
-  });
+  static const _key = 'deen_personal_files_v1';
+  static const _maxFile = 350 * 1024;
+  static const _maxTotal = 1024 * 1024;
+  final List<Map<String, dynamic>> _files = [];
+  bool _loading = true;
+  String _query = '';
+
   @override
-  Widget build(BuildContext context) => DeenBackground(child: Scaffold(backgroundColor: Colors.transparent,
-    floatingActionButton: FloatingActionButton(backgroundColor: gold, foregroundColor: deep, onPressed: addFile, child: const Icon(Icons.add)),
-    body: Column(children: [
-      const PageHeader('Personal Files', subtitle: 'Your private Islamic library'),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search files'))),
-      const SizedBox(height: 12),
-      Expanded(child: ListView.builder(padding: const EdgeInsets.fromLTRB(18, 4, 18, 80), itemCount: files.length, itemBuilder: (_, i) => Padding(
-        padding: const EdgeInsets.only(bottom: 10), child: DeenCard(child: Row(children: [
-          const Icon(Icons.insert_drive_file_outlined, color: gold, size: 30), const SizedBox(width: 12),
-          Expanded(child: Text(files[i], style: const TextStyle(color: cream, fontWeight: FontWeight.w600))),
-          PopupMenuButton<String>(onSelected: (v) {
-            if (v == 'Delete') setState(() => files.removeAt(i));
-            if (v == 'Rename') {
-              final c = TextEditingController(text: files[i]);
-              showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: deep2, title: const Text('Rename file'),
-                content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-                  FilledButton(onPressed: () { setState(() => files[i] = c.text); Navigator.pop(ctx); }, child: const Text('Save'))]));
-            }
-          }, itemBuilder: (_) => const [PopupMenuItem(value: 'Rename', child: Text('Rename')), PopupMenuItem(value: 'Share', child: Text('Share')), PopupMenuItem(value: 'Delete', child: Text('Delete'))]),
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final raw = prefs.getString(_key);
+      if (raw != null) {
+        _files.addAll((jsonDecode(raw) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+    } catch (_) {
+      _files.clear();
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(_files));
+  }
+
+  int get _used => _files.fold<int>(0, (sum, f) => sum + (f['size'] as int));
+
+  Future<void> _pick() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true, withData: true, type: FileType.any,
+      );
+      if (result == null) return;
+      var added = 0;
+      var skipped = 0;
+      for (final f in result.files) {
+        final bytes = f.bytes;
+        if (bytes == null || bytes.isEmpty || bytes.length > _maxFile ||
+            _used + bytes.length > _maxTotal) {
+          skipped++;
+          continue;
+        }
+        if (_files.any((x) => x['name'] == f.name && x['size'] == bytes.length)) continue;
+        _files.add({
+          'id': DateTime.now().microsecondsSinceEpoch.toString() + '_' + added.toString(),
+          'name': f.name,
+          'extension': (f.extension ?? '').toLowerCase(),
+          'size': bytes.length,
+          'data': base64Encode(bytes),
+        });
+        added++;
+      }
+      await _save();
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(added.toString() + ' file(s) added. ' +
+              skipped.toString() + ' skipped due to local size limit.'),
+        ));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not add files: ' + e.toString())),
+      );
+    }
+  }
+
+  Future<void> _share(Map<String, dynamic> f) async {
+    final bytes = base64Decode(f['data'] as String);
+    final ext = f['extension'] as String;
+    final mime = ext == 'pdf' ? 'application/pdf'
+        : (ext == 'png' ? 'image/png'
+        : ((ext == 'jpg' || ext == 'jpeg') ? 'image/jpeg' : 'application/octet-stream'));
+    await SharePlus.instance.share(ShareParams(
+      text: 'Shared from DEEN',
+      files: [XFile.fromData(bytes, name: f['name'] as String, mimeType: mime)],
+    ));
+  }
+
+  void _preview(Map<String, dynamic> f) {
+    final ext = f['extension'] as String;
+    final bytes = base64Decode(f['data'] as String);
+    final image = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].contains(ext);
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: deep2,
+      title: Text(f['name'] as String, style: const TextStyle(color: cream)),
+      content: SizedBox(width: 360, child: image
+        ? InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))
+        : Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(ext == 'pdf' ? Icons.picture_as_pdf : Icons.insert_drive_file,
+              color: gold, size: 58),
+            const SizedBox(height: 12),
+            const Text('This file is saved locally. Use Share / Open to send it to a compatible app.',
+              style: TextStyle(color: cream)),
+          ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        FilledButton.icon(onPressed: () {
+          Navigator.pop(ctx);
+          _share(f);
+        }, icon: const Icon(Icons.share), label: const Text('Share / Open')),
+      ],
+    ));
+  }
+
+  Future<void> _rename(Map<String, dynamic> f) async {
+    final c = TextEditingController(text: f['name'] as String);
+    final value = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: deep2,
+      title: const Text('Rename file'),
+      content: TextField(controller: c),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Save')),
+      ],
+    ));
+    c.dispose();
+    if (value == null || value.isEmpty) return;
+    setState(() => f['name'] = value);
+    await _save();
+  }
+
+  Future<void> _delete(Map<String, dynamic> f) async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: deep2,
+      title: const Text('Delete file?'),
+      content: Text('Remove ' + (f['name'] as String) + ' from this device?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+      ],
+    ));
+    if (ok != true) return;
+    setState(() => _files.removeWhere((x) => x['id'] == f['id']));
+    await _save();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _files.where((f) =>
+      (f['name'] as String).toLowerCase().contains(_query.toLowerCase())).toList();
+    return DeenBackground(child: Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: gold, foregroundColor: deep, onPressed: _pick,
+        icon: const Icon(Icons.upload_file), label: const Text('Add files'),
+      ),
+      body: Column(children: [
+        const PageHeader('Personal Files', subtitle: 'Your private on-device library'),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: TextField(
+          onChanged: (v) => setState(() => _query = v),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search files'),
+        )),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 4), child: Row(children: [
+          Expanded(child: Text(_files.length.toString() + ' files • ' +
+            (_used / 1024).toStringAsFixed(0) + ' KB used',
+            style: TextStyle(color: cream.withOpacity(.65), fontSize: 11))),
+          const Text('Local storage', style: TextStyle(color: gold, fontSize: 11)),
         ])),
-      ))),
-    ]),
-  ));
+        Expanded(child: _loading
+          ? const Center(child: CircularProgressIndicator(color: gold))
+          : visible.isEmpty
+            ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.folder_open, color: gold, size: 60),
+                const SizedBox(height: 12),
+                Text(_files.isEmpty ? 'Your library is empty' : 'No matching files',
+                  style: const TextStyle(color: cream, fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text('Add a PDF, image or document from your device.',
+                  style: TextStyle(color: cream.withOpacity(.65))),
+              ]))
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 90),
+                itemCount: visible.length,
+                itemBuilder: (_, i) {
+                  final f = visible[i];
+                  final ext = f['extension'] as String;
+                  final icon = ext == 'pdf' ? Icons.picture_as_pdf
+                    : (['png', 'jpg', 'jpeg', 'gif', 'webp'].contains(ext)
+                      ? Icons.image_outlined : Icons.insert_drive_file_outlined);
+                  return Padding(padding: const EdgeInsets.only(bottom: 10),
+                    child: DeenCard(child: Row(children: [
+                      Icon(icon, color: gold, size: 30),
+                      const SizedBox(width: 12),
+                      Expanded(child: InkWell(onTap: () => _preview(f), child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(f['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: cream, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 3),
+                          Text(((f['size'] as int) / 1024).toStringAsFixed(1) + ' KB • Tap to preview',
+                            style: TextStyle(color: cream.withOpacity(.55), fontSize: 11)),
+                        ],
+                      ))),
+                      IconButton(tooltip: 'Share', onPressed: () => _share(f),
+                        icon: const Icon(Icons.share_outlined, color: gold)),
+                      PopupMenuButton<String>(
+                        onSelected: (v) {
+                          if (v == 'Rename') _rename(f);
+                          if (v == 'Delete') _delete(f);
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'Rename', child: Text('Rename')),
+                          PopupMenuItem(value: 'Delete', child: Text('Delete')),
+                        ],
+                      ),
+                    ])),
+                  );
+                },
+              )),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+          child: Text('Files are saved locally on this device, not encrypted or backed up to Firebase. Limit: 350 KB per file and 1 MB total.',
+            textAlign: TextAlign.center, style: TextStyle(color: cream.withOpacity(.48), fontSize: 10))),
+      ]),
+    ));
+  }
 }
 
 class CommunityPage extends StatefulWidget {
@@ -710,7 +901,7 @@ class _CommunityPageState extends State<CommunityPage> {
               child: const Text('Add comment'),
             ),
             const SizedBox(height: 4),
-            const Text('Comments are currently stored in this app session only. Firebase sync is not connected yet.',
+            const Text('Comments are saved locally on this device. Cloud sync is not connected yet.',
               style: TextStyle(color: Colors.white54, fontSize: 10)),
           ]),
         ),

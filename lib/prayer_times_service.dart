@@ -33,8 +33,10 @@ class PrayerTimesService extends ChangeNotifier {
       await fetchByCoordinates(lat, lon, label: 'Saved location');
     } else if (city != null && country != null) {
       await fetchByCity(city, country);
+    } else {
+      // Request GPS only if no saved location preference exists.
+      await useCurrentLocation();
     }
-    await useCurrentLocation();
   }
 
   Future<void> saveCalculationSettings({int? newMethod, int? newSchool}) async {
