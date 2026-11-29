@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const Color _khazanaDeep = Color(0xFF062F2D);
 const Color _khazanaGreen = Color(0xFF0A403B);
@@ -218,7 +219,20 @@ class _CollectionInfoPage extends StatelessWidget {
             style: TextStyle(color: _khazanaCream, height: 1.6),
           ),
           const SizedBox(height: 16),
-          SelectableText(book.url, style: const TextStyle(color: _khazanaGold, decoration: TextDecoration.underline)),
+          FilledButton.icon(
+            onPressed: () async {
+              final uri = Uri.parse(book.url);
+              final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Collection website could not be opened.')),
+                );
+              }
+            },
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Open verified collection on Sunnah.com'),
+            style: FilledButton.styleFrom(backgroundColor: _khazanaGold, foregroundColor: _khazanaDeep),
+          ),
           const SizedBox(height: 8),
           const Text('Hadith se fiqhi hukm nikalne ke liye qualified ulama ki rehnumai zaroori hai.',
               style: TextStyle(color: _khazanaCream, fontSize: 12, height: 1.5)),
