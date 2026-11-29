@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -619,6 +620,60 @@ class _CommunityPageState extends State<CommunityPage> {
   final List<String> posts = ['Assalamu Alaikum! May Allah bless your day.', 'Reminder: Make time for Quran recitation today.'];
   final Set<int> liked = {};
   final Map<int, List<String>> comments = {};
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCommunity();
+  }
+
+  Future<void> _loadCommunity() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedPosts = prefs.getStringList('community_posts');
+    final savedLikes = prefs.getStringList('community_likes') ?? [];
+    final savedComments = prefs.getString('community_comments');
+    if (!mounted) return;
+    setState(() {
+      if (savedPosts != null) {
+        posts
+          ..clear()
+          ..addAll(savedPosts);
+      }
+      liked
+        ..clear()
+        ..addAll(savedLikes.map(int.tryParse).whereType<int>());
+      if (savedComments != null) {
+        try {
+          final decoded = jsonDecode(savedComments) as Map<String, dynamic>;
+          comments
+            ..clear()
+            ..addAll(decoded.map((key, value) => MapEntry(
+              int.parse(key),
+              List<String>.from(value as List),
+            )));
+        } catch (_) {
+          comments.clear();
+        }
+      }
+      _loaded = true;
+    });
+  }
+
+  Future<void> _saveCommunity() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('community_posts', posts);
+    await prefs.setStringList('community_likes', liked.map((e) => e.toString()).toList());
+    await prefs.setString('community_comments', jsonEncode(
+      comments.map((key, value) => MapEntry(key.toString(), value)),
+    ));
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   void commentOn(int postIndex) {
     final input = TextEditingController();
@@ -648,6 +703,7 @@ class _CommunityPageState extends State<CommunityPage> {
                 final value = input.text.trim();
                 if (value.isEmpty) return;
                 setState(() => comments.putIfAbsent(postIndex, () => []).add(value));
+                _saveCommunity();
                 input.clear();
                 refreshSheet(() {});
               },
@@ -667,7 +723,21 @@ class _CommunityPageState extends State<CommunityPage> {
       const Text('Create a post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12), TextField(controller: controller, maxLines: 4, decoration: const InputDecoration(hintText: 'Share a beneficial reminder...')),
       const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton(onPressed: () {
-        if (controller.text.trim().isNotEmpty) setState(() => posts.insert(0, controller.text.trim()));
+        if (controller.text.trim().isNotEmpty) {
+          setState(() {
+            posts.insert(0, controller.text.trim());
+            final shiftedLikes = liked.map((index) => index + 1).toList();
+            liked
+              ..clear()
+              ..addAll(shiftedLikes);
+            final shiftedComments = <int, List<String>>{};
+            comments.forEach((index, values) => shiftedComments[index + 1] = values);
+            comments
+              ..clear()
+              ..addAll(shiftedComments);
+          });
+          _saveCommunity();
+        }
         controller.clear(); Navigator.pop(ctx);
       }, child: const Text('Publish'))),
     ]),
@@ -677,14 +747,21 @@ class _CommunityPageState extends State<CommunityPage> {
     floatingActionButton: FloatingActionButton(backgroundColor: gold, foregroundColor: deep, onPressed: compose, child: const Icon(Icons.edit)),
     body: Column(children: [
       const PageHeader('Islamic Community', subtitle: 'Connect through beneficial content'),
-      Expanded(child: ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: posts.length, itemBuilder: (_, i) => Padding(
+      Expanded(child: !_loaded
+        ? const Center(child: CircularProgressIndicator(color: gold))
+        : posts.isEmpty
+          ? const Center(child: Text('Abhi koi post nahi. Pehli beneficial reminder share karein.', style: TextStyle(color: cream)))
+          : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: posts.length, itemBuilder: (_, i) => Padding(
         padding: const EdgeInsets.only(bottom: 12), child: DeenCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: const [CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)), SizedBox(width: 10),
             Text('DEEN Member', style: TextStyle(color: cream, fontWeight: FontWeight.bold)), Spacer(), Icon(Icons.more_horiz, color: cream)]),
           const SizedBox(height: 14), Text(posts[i], style: const TextStyle(color: cream, fontSize: 15)),
           const Divider(height: 24, color: Colors.white24),
           Row(children: [
-            TextButton.icon(onPressed: () => setState(() { if (liked.contains(i)) { liked.remove(i); } else { liked.add(i); } }),
+            TextButton.icon(onPressed: () {
+              setState(() { if (liked.contains(i)) { liked.remove(i); } else { liked.add(i); } });
+              _saveCommunity();
+            },
               icon: Icon(liked.contains(i) ? Icons.favorite : Icons.favorite_border, color: liked.contains(i) ? Colors.pinkAccent : gold),
               label: Text(liked.contains(i) ? 'Liked' : 'Like')),
             TextButton.icon(onPressed: () => commentOn(i),
@@ -693,7 +770,7 @@ class _CommunityPageState extends State<CommunityPage> {
               icon: const Icon(Icons.share_outlined, color: gold), label: const Text('Share')),
           ]),
         ])),
-      ))),
+      )))),
     ]),
   ));
 }
