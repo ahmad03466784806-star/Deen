@@ -11,7 +11,7 @@ Future<void> initializeQuranAudio() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.example.deen.quran',
       androidNotificationChannelName: 'Quran recitation',
-      androidNotificationOngoing: true,
+      androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
     ),
   );
