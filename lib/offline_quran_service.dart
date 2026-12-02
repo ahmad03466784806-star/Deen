@@ -14,6 +14,8 @@ class OfflineQuranService {
 
   Future<List<dynamic>> loadSurahList() async {
     final prefs = await SharedPreferences.getInstance();
+    final existing = prefs.getString(_surahListKey);
+    if (existing != null) return jsonDecode(existing) as List<dynamic>;
     try {
       final response = await http
           .get(Uri.https('api.alquran.cloud', '/v1/surah'))
@@ -38,6 +40,8 @@ class OfflineQuranService {
   Future<List<dynamic>> loadSurah(int number) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_surahPrefix$number';
+    final existing = prefs.getString(key);
+    if (existing != null) return jsonDecode(existing) as List<dynamic>;
     try {
       final path =
           '/v1/surah/$number/editions/quran-uthmani,ur.jalandhry,en.sahih';
@@ -64,6 +68,10 @@ class OfflineQuranService {
   Future<void> downloadCompleteQuran({
     required void Function(int completed, int total) onProgress,
   }) async {
+    if (await isComplete()) {
+      onProgress(114, 114);
+      return;
+    }
     final surahs = await loadSurahList();
     const total = 114;
     for (var number = 1; number <= total; number++) {
