@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'quran_audio_handler.dart';
+import 'pdf_preview_page.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -745,6 +746,15 @@ class _FilesPageState extends State<FilesPage> {
   void _preview(Map<String, dynamic> f) {
     final ext = f['extension'] as String;
     final bytes = base64Decode(f['data'] as String);
+    if (ext == 'pdf') {
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => PdfPreviewPage(
+          fileName: f['name'] as String,
+          bytes: bytes,
+        ),
+      ));
+      return;
+    }
     final image = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].contains(ext);
     showDialog(context: context, builder: (ctx) => AlertDialog(
       backgroundColor: deep2,
@@ -752,8 +762,7 @@ class _FilesPageState extends State<FilesPage> {
       content: SizedBox(width: 360, child: image
         ? InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))
         : Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(ext == 'pdf' ? Icons.picture_as_pdf : Icons.insert_drive_file,
-              color: gold, size: 58),
+            Icon(Icons.insert_drive_file, color: gold, size: 58),
             const SizedBox(height: 12),
             const Text('This file is saved locally. Use Share / Open to send it to a compatible app.',
               style: TextStyle(color: cream)),
