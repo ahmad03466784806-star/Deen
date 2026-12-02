@@ -43,7 +43,11 @@ class PrayerTimesService extends ChangeNotifier {
 
   void _restoreCachedSchedule(SharedPreferences prefs) {
     final cached = prefs.getString('prayer_cached_timings');
-    if (cached == null) return;
+    final cachedDate = prefs.getString('prayer_cached_date');
+    final today = DateTime.now();
+    final todayKey =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    if (cached == null || cachedDate != todayKey) return;
     try {
       timings = Map<String, dynamic>.from(jsonDecode(cached) as Map);
       hijriDate = prefs.getString('prayer_cached_hijri');
@@ -156,6 +160,11 @@ class PrayerTimesService extends ChangeNotifier {
     locationLabel = label;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('prayer_cached_timings', jsonEncode(timings));
+    final now = DateTime.now();
+    await prefs.setString(
+      'prayer_cached_date',
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+    );
     await prefs.setString('prayer_cached_hijri', hijriDate!);
     await prefs.setString('prayer_cached_location', locationLabel);
     await _syncHomeWidget();
