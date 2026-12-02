@@ -131,7 +131,7 @@ class PrayerAlarmService {
         final prayer = prayerNames[index];
         if (!enabled.contains(prayer)) continue;
         final raw = timings[prayer]?.toString() ?? '';
-        final match = RegExp(r'^(\\d{1,2}):(\\d{2})').firstMatch(raw);
+        final match = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(raw);
         if (match == null) continue;
         final when = tz.TZDateTime(
           tz.local, date.year, date.month, date.day,
