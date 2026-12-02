@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'prayer_alarm_service.dart';
 import 'prayer_times_service.dart';
@@ -244,8 +245,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
                       style: TextStyle(color: _pGold, fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   const Text(
-                    'Turn on reminders separately for each prayer. DEEN schedules the next 7 days when enabled.',
+                    'Turn on reminders separately for each prayer. DEEN schedules the next 7 days when enabled on Android.',
                     style: TextStyle(color: Colors.white70, height: 1.4)),
+                  const SizedBox(height: 8),
+                  if (kIsWeb)
+                    const Text('Alarm controls are available in the Android app. Chrome is only for checking the web interface.', style: TextStyle(color: _pGold, fontSize: 12)),
                   const SizedBox(height: 8),
                   for (final prayer in _prayers)
                     SwitchListTile(
@@ -253,10 +257,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
                       title: Text(prayer.$1, style: const TextStyle(color: _pCream)),
                       secondary: Icon(prayer.$2, color: _pGold),
                       value: _enabled.contains(prayer.$1),
-                      onChanged: _busy ? null : (value) => _toggleAlarm(prayer.$1, value),
+                      onChanged: (_busy || kIsWeb) ? null : (value) => _toggleAlarm(prayer.$1, value),
                     ),
                   OutlinedButton.icon(
-                    onPressed: _busy ? null : _sendTestNotification,
+                    onPressed: (_busy || kIsWeb) ? null : _sendTestNotification,
                     icon: const Icon(Icons.notifications_active_outlined),
                     label: const Text('Send test notification'),
                     style: OutlinedButton.styleFrom(foregroundColor: _pGold,
