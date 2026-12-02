@@ -149,7 +149,7 @@ class _QuranPageState extends State<QuranPage> {
                         leading: const Icon(Icons.bookmark, color: _qGold),
                         title: Text(surah['englishName'] as String,
                             style: const TextStyle(color: _qCream)),
-                        subtitle: Text('Surah \${surah['number']} • Ayah $ayah',
+                        subtitle: Text('Surah ${surah["number"]} • Ayah $ayah',
                             style: const TextStyle(color: Colors.white70)),
                         trailing: const Icon(Icons.arrow_forward,
                             color: _qGold),
