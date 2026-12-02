@@ -780,6 +780,33 @@ class _FilesPageState extends State<FilesPage> {
     await _save();
   }
 
+  Future<void> _moveToFolder(Map<String, dynamic> f) async {
+    final current = (f['folder'] as String?) ?? 'General';
+    var destination = current;
+    final selected = await showDialog<String>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+        backgroundColor: deep2,
+        title: const Text('Move file to folder'),
+        content: DropdownButtonFormField<String>(
+          value: destination,
+          dropdownColor: deep2,
+          items: _folders.map((folder) =>
+            DropdownMenuItem(value: folder, child: Text(folder))).toList(),
+          onChanged: (value) {
+            if (value != null) refresh(() => destination = value);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, destination),
+            child: const Text('Move')),
+        ],
+      )));
+    if (selected == null || selected == current) return;
+    setState(() => f['folder'] = selected);
+    await _save();
+  }
+
   Future<void> _delete(Map<String, dynamic> f) async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       backgroundColor: deep2,
@@ -873,10 +900,12 @@ class _FilesPageState extends State<FilesPage> {
                       PopupMenuButton<String>(
                         onSelected: (v) {
                           if (v == 'Rename') _rename(f);
+                          if (v == 'Move') _moveToFolder(f);
                           if (v == 'Delete') _delete(f);
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'Rename', child: Text('Rename')),
+                          PopupMenuItem(value: 'Move', child: Text('Move to folder')),
                           PopupMenuItem(value: 'Delete', child: Text('Delete')),
                         ],
                       ),
