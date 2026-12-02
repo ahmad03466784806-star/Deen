@@ -68,7 +68,7 @@ class PersonalAlarmService {
     await initialize(); await _cancel(alarm);
     final alarms = await getAlarms(); alarms.removeWhere((e) => e.id == alarm.id); await _saveAll(alarms);
   }
-  Future<void> _schedule(DeenAlarm alarm) async {
+  Future<void> _scheduleAt({required int id, required String title, required tz.TZDateTime when, required NotificationDetails details, DateTimeComponents? repeat}) async {\n    try {\n      await _plugin.zonedSchedule(id: id, title: title, body: 'Your DEEN alarm is due.', scheduledDate: when, notificationDetails: details, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, payload: 'personal_alarm', matchDateTimeComponents: repeat);\n    } catch (_) {\n      await _plugin.zonedSchedule(id: id, title: title, body: 'Your DEEN alarm is due.', scheduledDate: when, notificationDetails: details, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: 'personal_alarm', matchDateTimeComponents: repeat);\n    }\n  }\n  Future<void> _schedule(DeenAlarm alarm) async {
     await _cancel(alarm); if (!alarm.enabled) return;
     const details = NotificationDetails(
       android: AndroidNotificationDetails('deen_personal_alarms_v1', 'Personal Alarms',
