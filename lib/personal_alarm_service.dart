@@ -1,0 +1,99 @@
+import 'dart:convert';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+class DeenAlarm {
+  const DeenAlarm({required this.id, required this.label, required this.hour, required this.minute, required this.weekdays, required this.enabled});
+  final int id; final String label; final int hour; final int minute; final List<int> weekdays; final bool enabled;
+  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'hour': hour, 'minute': minute, 'weekdays': weekdays, 'enabled': enabled};
+  factory DeenAlarm.fromJson(Map<String, dynamic> json) => DeenAlarm(
+    id: json['id'] as int, label: json['label'] as String? ?? 'Alarm',
+    hour: json['hour'] as int, minute: json['minute'] as int,
+    weekdays: List<int>.from(json['weekdays'] as List? ?? const []), enabled: json['enabled'] as bool? ?? true);
+  DeenAlarm copyWith({String? label, int? hour, int? minute, List<int>? weekdays, bool? enabled}) => DeenAlarm(
+    id: id, label: label ?? this.label, hour: hour ?? this.hour, minute: minute ?? this.minute,
+    weekdays: weekdays ?? this.weekdays, enabled: enabled ?? this.enabled);
+}
+
+class PersonalAlarmService {
+  PersonalAlarmService._();
+  static final instance = PersonalAlarmService._();
+  static const _key = 'deen_personal_alarms_v1';
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+  Future<void> initialize() async {
+    if (_ready) return;
+    tzdata.initializeTimeZones();
+    try { final zone = await FlutterTimezone.getLocalTimezone(); tz.setLocalLocation(tz.getLocation(zone.identifier)); }
+    catch (_) { tz.setLocalLocation(tz.getLocation('Asia/Karachi')); }
+    await _plugin.initialize(settings: const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'), iOS: DarwinInitializationSettings()));
+    _ready = true;
+  }
+  Future<bool> requestPermission() async {
+    await initialize();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final allowed = await android?.requestNotificationsPermission() ?? true;
+    if (!allowed) return false;
+    await android?.requestExactAlarmsPermission();
+    return true;
+  }
+  Future<List<DeenAlarm>> getAlarms() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_key);
+    if (raw == null) return [];
+    try { final list = jsonDecode(raw) as List; return list.map((e) => DeenAlarm.fromJson(Map<String, dynamic>.from(e as Map))).toList()
+      ..sort((a,b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute)); } catch (_) { return []; }
+  }
+  Future<void> _saveAll(List<DeenAlarm> alarms) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(alarms.map((e) => e.toJson()).toList()));
+  }
+  int _notificationId(int id, int day) => 1000000 + (id % 1000000) * 8 + day;
+  Future<void> _cancel(DeenAlarm alarm) async {
+    for (var day = 0; day <= 7; day++) { await _plugin.cancel(id: _notificationId(alarm.id, day)); }
+  }
+  Future<void> save(DeenAlarm alarm) async {
+    await initialize();
+    final alarms = await getAlarms();
+    final index = alarms.indexWhere((e) => e.id == alarm.id);
+    if (index < 0) { alarms.add(alarm); } else { alarms[index] = alarm; }
+    await _saveAll(alarms);
+    await _schedule(alarm);
+  }
+  Future<void> toggle(DeenAlarm alarm, bool enabled) => save(alarm.copyWith(enabled: enabled));
+  Future<void> delete(DeenAlarm alarm) async {
+    await initialize(); await _cancel(alarm);
+    final alarms = await getAlarms(); alarms.removeWhere((e) => e.id == alarm.id); await _saveAll(alarms);
+  }
+  Future<void> _schedule(DeenAlarm alarm) async {
+    await _cancel(alarm); if (!alarm.enabled) return;
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails('deen_personal_alarms_v1', 'Personal Alarms',
+        channelDescription: 'Personal alarms created in DEEN', importance: Importance.max, priority: Priority.max,
+        category: AndroidNotificationCategory.alarm, playSound: true, enableVibration: true),
+      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true));
+    if (alarm.weekdays.isEmpty) {
+      final now = DateTime.now();
+      var next = DateTime(now.year, now.month, now.day, alarm.hour, alarm.minute);
+      if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
+      await _plugin.zonedSchedule(id: _notificationId(alarm.id, 0), title: alarm.label, body: 'Your DEEN alarm is due.',
+        scheduledDate: tz.TZDateTime.from(next, tz.local), notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, payload: 'personal_alarm');
+      return;
+    }
+    for (final weekday in alarm.weekdays) {
+      final now = tz.TZDateTime.now(tz.local);
+      var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, alarm.hour, alarm.minute);
+      while (next.weekday != weekday || !next.isAfter(now)) {
+        final tomorrow = next.add(const Duration(days: 1));
+        next = tz.TZDateTime(tz.local, tomorrow.year, tomorrow.month, tomorrow.day, alarm.hour, alarm.minute);
+      }
+      await _plugin.zonedSchedule(id: _notificationId(alarm.id, weekday), title: alarm.label, body: 'Your DEEN alarm is due.',
+        scheduledDate: next, notificationDetails: details, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: 'personal_alarm', matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime);
+    }
+  }
+}
