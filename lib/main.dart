@@ -8,6 +8,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_times_service.dart';
 import 'prayer_alarm_service.dart';
+import 'home_clock_card.dart';
+import 'personal_alarms_page.dart';
 import 'kalimaat_page.dart';
 import 'quran_page.dart';
 import 'prayer_times_page.dart';
@@ -195,6 +197,8 @@ class HomePage extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 18),
+              const HomeClockCard(),
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(20),
@@ -1006,6 +1010,7 @@ class MorePage extends StatelessWidget {
       ('6 Kalimas, Ayatul Kursi & Darood', Icons.auto_stories, const KalimaatPage()),
       ('Quran', Icons.menu_book, const QuranPage()),
       ('Duas & Azkar', Icons.volunteer_activism, const DuasPage()),
+      ('My Alarms', Icons.alarm, const PersonalAlarmsPage()),
       ('Prayer Times', Icons.access_time, const PrayerTimesPage()),
       ('Islamic Calendar', Icons.calendar_month, const IslamicCalendarPage()),
       ('Zakat Calculator', Icons.account_balance_wallet, const ZakatPage()),
