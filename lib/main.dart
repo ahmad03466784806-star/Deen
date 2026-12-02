@@ -666,7 +666,7 @@ class _FilesPageState extends State<FilesPage> {
     ));
     controller.dispose();
     if (name == null || name.isEmpty) return;
-    if (name.length > 32 || name.contains('/') || name.contains(r'\\')) {
+    if (name.length > 32 || name.contains('/') || name.contains(String.fromCharCode(92))) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Folder name must be 1–32 characters and cannot contain slashes.')));
       return;
