@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'offline_quran_service.dart';
+import 'offline_quran_audio_service.dart';
 
 const _qDeep = Color(0xFF062F2D);
 const _qGreen = Color(0xFF0A403B);
@@ -389,6 +390,7 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
   bool _showEnglish = true;
   int? _playingAyah;
   bool _isPlaying = false;
+  final Set<int> _downloadingAudio = {};
 
   @override
   void initState() {
@@ -429,6 +431,27 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         'quran_bookmarks', _bookmarks.map((e) => e.toString()).toList());
   }
 
+  Future<void> _downloadAyahAudio(int globalNumber) async {
+    if (_downloadingAudio.contains(globalNumber)) return;
+    setState(() => _downloadingAudio.add(globalNumber));
+    try {
+      await OfflineQuranAudioService.instance.downloadAyah(globalNumber);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ayah audio saved for offline listening.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Audio download nahi ho saka: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloadingAudio.remove(globalNumber));
+    }
+  }
+
   Future<void> _playAyah(int globalNumber, int ayahNumber) async {
     // Keep the reader's position even when they resume listening later.
     await _saveLastRead(ayahNumber);
@@ -442,28 +465,15 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         await _player.resume();
       } else {
         await _player.stop();
-        final surah = widget.number.toString().padLeft(3, '0');
-        final ayah = ayahNumber.toString().padLeft(3, '0');
-        // Prefer the direct MP3 endpoint; the legacy Quran-Project URL
-        // may return a missing/unsupported resource in browsers.
-        final audioUrls = [
-          'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
-          'https://everyayah.com/data/Alafasy_128kbps/$surah$ayah.mp3',
-        ];
-        Object? lastError;
-        var started = false;
-        for (final url in audioUrls) {
-          try {
-            await _player.play(UrlSource(url, mimeType: 'audio/mpeg'));
-            started = true;
-            break;
-          } catch (error) {
-            lastError = error;
-            await _player.stop();
-          }
-        }
-        if (!started) {
-          throw Exception('Audio source unavailable. $lastError');
+        final savedAudio =
+            await OfflineQuranAudioService.instance.localAyah(globalNumber);
+        if (savedAudio != null) {
+          await _player.play(DeviceFileSource(savedAudio.path));
+        } else {
+          await _player.play(UrlSource(
+            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
+            mimeType: 'audio/mpeg',
+          ));
         }
       }
       if (mounted) setState(() {
@@ -624,6 +634,25 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
                     color: _qGold,
                     size: 28,
                   ),
+                ),
+                IconButton(
+                  tooltip: _downloadingAudio.contains(globalNumber)
+                      ? 'Downloading audio'
+                      : 'Download ayah audio for offline listening',
+                  onPressed: _downloadingAudio.contains(globalNumber)
+                      ? null
+                      : () => _downloadAyahAudio(globalNumber),
+                  icon: _downloadingAudio.contains(globalNumber)
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _qGold,
+                          ),
+                        )
+                      : const Icon(Icons.download_for_offline_outlined,
+                          color: _qGold),
                 ),
                 IconButton(
                   tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark ayah',
