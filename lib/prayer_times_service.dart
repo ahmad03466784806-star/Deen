@@ -24,6 +24,7 @@ class PrayerTimesService extends ChangeNotifier {
     if (_initialized) return;
     _initialized = true;
     final prefs = await SharedPreferences.getInstance();
+    _restoreCachedSchedule(prefs);
     method = prefs.getInt('prayer_method') ?? 1;
     school = prefs.getInt('prayer_school') ?? 1;
     final lat = prefs.getDouble('prayer_latitude');
@@ -37,6 +38,19 @@ class PrayerTimesService extends ChangeNotifier {
     } else {
       // Request GPS only if no saved location preference exists.
       await useCurrentLocation();
+    }
+  }
+
+  void _restoreCachedSchedule(SharedPreferences prefs) {
+    final cached = prefs.getString('prayer_cached_timings');
+    if (cached == null) return;
+    try {
+      timings = Map<String, dynamic>.from(jsonDecode(cached) as Map);
+      hijriDate = prefs.getString('prayer_cached_hijri');
+      locationLabel = prefs.getString('prayer_cached_location') ?? 'Saved schedule';
+      notifyListeners();
+    } catch (_) {
+      // Ignore an invalid cache and fetch a fresh schedule when online.
     }
   }
 
@@ -140,6 +154,10 @@ class PrayerTimesService extends ChangeNotifier {
     timings = Map<String, dynamic>.from(data['timings'] as Map);
     hijriDate = '${data['date']['hijri']['date']} AH';
     locationLabel = label;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('prayer_cached_timings', jsonEncode(timings));
+    await prefs.setString('prayer_cached_hijri', hijriDate!);
+    await prefs.setString('prayer_cached_location', locationLabel);
     await _syncHomeWidget();
   }
 
