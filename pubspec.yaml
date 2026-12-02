@@ -4,7 +4,7 @@ publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -12,6 +12,7 @@ dependencies:
   http: ^1.2.2
   audio_service: ^0.18.19
   just_audio: ^0.10.6
+  pdfrx: ^3.2.0
   flutter_local_notifications: ^23.0.4
   flutter_timezone: ^5.1.1
   home_widget: ^0.10.0
