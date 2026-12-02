@@ -964,7 +964,7 @@ class _CommunityPageState extends State<CommunityPage> {
               icon: const Icon(Icons.share_outlined, color: gold), label: const Text('Share')),
           ]),
         ])),
-      )))),
+      ))),
     ]),
   ));
 }
