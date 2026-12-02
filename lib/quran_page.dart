@@ -322,6 +322,7 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         final surah = widget.number.toString().padLeft(3, '0');
         final ayah = ayahNumber.toString().padLeft(3, '0');
         final audioUrls = [
+          'https://the-quran-project.github.io/Quran-Audio/Data/1/${widget.number}_$ayahNumber.mp3',
           'https://everyayah.com/data/Alafasy_128kbps/$surah$ayah.mp3',
           'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
         ];
