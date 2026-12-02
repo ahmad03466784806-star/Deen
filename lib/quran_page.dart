@@ -308,7 +308,7 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         'quran_bookmarks', _bookmarks.map((e) => e.toString()).toList());
   }
 
-  Future<void> _playAyah(int globalNumber) async {
+  Future<void> _playAyah(int globalNumber, int ayahNumber) async {
     try {
       if (_playingAyah == globalNumber && _isPlaying) {
         await _player.pause();
@@ -318,9 +318,28 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
       if (_playingAyah == globalNumber) {
         await _player.resume();
       } else {
-        final url =
-            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3';
-        await _player.play(UrlSource(url));
+        await _player.stop();
+        final surah = widget.number.toString().padLeft(3, '0');
+        final ayah = ayahNumber.toString().padLeft(3, '0');
+        final audioUrls = [
+          'https://everyayah.com/data/Alafasy_128kbps/$surah$ayah.mp3',
+          'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
+        ];
+        Object? lastError;
+        var started = false;
+        for (final url in audioUrls) {
+          try {
+            await _player.play(UrlSource(url));
+            started = true;
+            break;
+          } catch (error) {
+            lastError = error;
+            await _player.stop();
+          }
+        }
+        if (!started) {
+          throw Exception('Audio source unavailable. $lastError');
+        }
       }
       if (mounted) setState(() {
         _playingAyah = globalNumber;
@@ -328,6 +347,10 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
       });
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _playingAyah = null;
+          _isPlaying = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Tilawat play nahi ho saki: $e')),
         );
@@ -468,7 +491,7 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
                 const Spacer(),
                 IconButton(
                   tooltip: isCurrent && _isPlaying ? 'Pause ayah' : 'Play ayah',
-                  onPressed: () => _playAyah(globalNumber),
+                  onPressed: () => _playAyah(globalNumber, ayahNumber),
                   icon: Icon(
                     isCurrent && _isPlaying
                         ? Icons.pause_circle
