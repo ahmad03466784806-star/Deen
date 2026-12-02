@@ -309,6 +309,8 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
   }
 
   Future<void> _playAyah(int globalNumber, int ayahNumber) async {
+    // Keep the reader's position even when they resume listening later.
+    await _saveLastRead(ayahNumber);
     try {
       if (_playingAyah == globalNumber && _isPlaying) {
         await _player.pause();
