@@ -11,7 +11,10 @@ void main() {
     expect(find.text('Assalamu Alaikum'), findsOneWidget);
 
     await tester.tap(find.text('Files'));
-    await tester.pumpAndSettle();
+    // The app has continuously updating UI, so pump a bounded interval
+    // instead of waiting for every animation/ticker to become idle.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Personal Files'), findsOneWidget);
   });
