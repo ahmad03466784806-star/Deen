@@ -121,7 +121,7 @@ class JanazaPage extends StatelessWidget {
                   'Yeh fiqhi riwayat hai; isay Nabi ﷺ ki taraf direct sahih hadith keh kar mansoob na karein:',
               arabic: 'اللَّهُمَّ اجْعَلْهُ لَنَا فَرَطًا وَاجْعَلْهُ لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهُ لَنَا شَافِعًا وَمُشَفَّعًا',
               transliteration: 'Allahummaj‘alhu lana faratan, waj‘alhu lana ajran wa dhukhran, '
-                  'waj‘alhu lana shafi‘an wa mushaffa‘a.',
+                  'waj‘alhu lana shafi‘an wa mushaffa‘an.',
               urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والا، اجر اور ذخیرہ بنا، '
                   'اور اسے ہمارے حق میں سفارش کرنے والا بنا جس کی سفارش قبول ہو۔',
               english: 'O Allah, make him a forerunner for us, a reward and a stored treasure, '
@@ -136,7 +136,7 @@ class JanazaPage extends StatelessWidget {
               body: 'Larki ke liye Arabic mein feminine pronouns istemal karein:',
               arabic: 'اللَّهُمَّ اجْعَلْهَا لَنَا فَرَطًا وَاجْعَلْهَا لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهَا لَنَا شَافِعَةً وَمُشَفَّعَةً',
               transliteration: 'Allahummaj‘alha lana faratan, waj‘alha lana ajran wa dhukhran, '
-                  'waj‘alha lana shafi‘atan wa mushaffa‘ah.',
+                  'waj‘alha lana shafi‘atan wa mushaffa‘atan.',
               urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والی، اجر اور ذخیرہ بنا، '
                   'اور اسے ہمارے حق میں سفارش کرنے والی بنا جس کی سفارش قبول ہو۔',
               english: 'O Allah, make her a forerunner for us, a reward and a stored treasure, '
