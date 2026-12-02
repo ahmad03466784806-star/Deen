@@ -115,6 +115,38 @@ class JanazaPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const _StepCard(
+              number: '3',
+              title: 'Agar mayyit bachcha ho — ladka',
+              body: 'Nabaligh bachche ke janaze mein Hanafi fiqh ki kutub mein yeh dua bhi bayan hui hai. '
+                  'Yeh fiqhi riwayat hai; isay Nabi ﷺ ki taraf direct sahih hadith keh kar mansoob na karein:',
+              arabic: 'اللَّهُمَّ اجْعَلْهُ لَنَا فَرَطًا وَاجْعَلْهُ لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهُ لَنَا شَافِعًا وَمُشَفَّعًا',
+              transliteration: 'Allahummaj‘alhu lana faratan, waj‘alhu lana ajran wa dhukhran, '
+                  'waj‘alhu lana shafi‘an wa mushaffa‘a.',
+              urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والا، اجر اور ذخیرہ بنا، '
+                  'اور اسے ہمارے حق میں سفارش کرنے والا بنا جس کی سفارش قبول ہو۔',
+              english: 'O Allah, make him a forerunner for us, a reward and a stored treasure, '
+                  'and make him an intercessor for us whose intercession is accepted.',
+              sourceTitle: 'Hanafi child-Janazah dua and its source discussion',
+              sourceUrl: 'https://islamqa.org/hanafi/islamicportal/118111/',
+            ),
+            const SizedBox(height: 12),
+            const _StepCard(
+              number: '3',
+              title: 'Agar mayyit bachchi ho — larki',
+              body: 'Larki ke liye Arabic mein feminine pronouns istemal karein:',
+              arabic: 'اللَّهُمَّ اجْعَلْهَا لَنَا فَرَطًا وَاجْعَلْهَا لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهَا لَنَا شَافِعَةً وَمُشَفَّعَةً',
+              transliteration: 'Allahummaj‘alha lana faratan, waj‘alha lana ajran wa dhukhran, '
+                  'waj‘alha lana shafi‘atan wa mushaffa‘ah.',
+              urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والی، اجر اور ذخیرہ بنا، '
+                  'اور اسے ہمارے حق میں سفارش کرنے والی بنا جس کی سفارش قبول ہو۔',
+              english: 'O Allah, make her a forerunner for us, a reward and a stored treasure, '
+                  'and make her an intercessor for us whose intercession is accepted.',
+              sourceTitle: 'Hanafi child-Janazah dua and its source discussion',
+              sourceUrl: 'https://islamqa.org/hanafi/islamicportal/118111/',
+              note: 'Hanafi sources mention wording variants. This is the commonly taught feminine form.',
+            ),
+            const SizedBox(height: 12),
+            const _StepCard(
               number: '4',
               title: 'Chauthi takbeer aur salam',
               body: 'Chauthi takbeer kahen. Phir imam ke saath salam pher kar namaz mukammal karein.',
