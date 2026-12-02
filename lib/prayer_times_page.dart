@@ -115,6 +115,19 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
     }
   }
 
+  Future<void> _useCurrentLocation() async {
+    await _service.useCurrentLocation();
+    if (_enabled.isNotEmpty && _service.timings != null) {
+      final count = await _alarms.scheduleEnabledPrayers(
+        todayTimings: _service.timings!,
+      );
+      if (mounted) {
+        setState(() => _alarmMessage =
+            '$count reminders rescheduled for your current location.');
+      }
+    }
+  }
+
   Future<void> _saveCalculationSettings() async {
     await _service.saveCalculationSettings(newMethod: _method, newSchool: _school);
     await _service.fetchByCity(_city.text, _country.text);
@@ -149,7 +162,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
           Text(_service.locationLabel, style: const TextStyle(color: _pGold)),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: _service.loading ? null : _service.useCurrentLocation,
+            onPressed: _service.loading ? null : _useCurrentLocation,
             icon: const Icon(Icons.my_location), label: const Text('Use my current location'),
             style: OutlinedButton.styleFrom(foregroundColor: _pGold,
                 side: const BorderSide(color: _pGold)),
