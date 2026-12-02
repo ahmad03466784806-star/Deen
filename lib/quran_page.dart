@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'offline_quran_service.dart';
 
 const _qDeep = Color(0xFF062F2D);
 const _qGreen = Color(0xFF0A403B);
@@ -23,6 +24,8 @@ class _QuranPageState extends State<QuranPage> {
   final _search = TextEditingController();
   int? _lastSurah;
   int? _lastAyah;
+  bool _downloading = false;
+  int _downloadedSurahs = 0;
 
   @override
   void initState() {
@@ -39,16 +42,39 @@ class _QuranPageState extends State<QuranPage> {
     });
   }
 
-  Future<List<dynamic>> _loadSurahs() async {
-    final response = await http
-        .get(Uri.https('api.alquran.cloud', '/v1/surah'))
-        .timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) {
-      throw Exception('Quran source is temporarily unavailable.');
+  Future<List<dynamic>> _loadSurahs() =>
+      OfflineQuranService.instance.loadSurahList();
+
+  Future<void> _downloadQuranForOffline() async {
+    if (_downloading) return;
+    setState(() {
+      _downloading = true;
+      _downloadedSurahs = 0;
+    });
+    try {
+      await OfflineQuranService.instance.downloadCompleteQuran(
+        onProgress: (completed, total) {
+          if (mounted) setState(() => _downloadedSurahs = completed);
+        },
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(
+            'Complete Quran text and selected translations are saved for offline reading.',
+          )),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(
+            'Download stopped. Please check internet and try again. $error',
+          )),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloading = false);
     }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    if (json['code'] != 200) throw Exception('Unable to load Surah list.');
-    return json['data'] as List<dynamic>;
   }
 
   void _openSurah(Map<String, dynamic> surah, {int startAyah = 1}) {
@@ -166,6 +192,22 @@ class _QuranPageState extends State<QuranPage> {
           foregroundColor: _qCream,
           actions: [
             IconButton(
+              tooltip: _downloading
+                  ? 'Downloading Quran'
+                  : 'Download complete Quran for offline reading',
+              onPressed: _downloading ? null : _downloadQuranForOffline,
+              icon: _downloading
+                  ? Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        value: _downloadedSurahs / 114,
+                        color: _qGold,
+                      ),
+                    )
+                  : const Icon(Icons.download_for_offline_outlined),
+            ),
+            IconButton(
               tooltip: 'Saved bookmarks',
               onPressed: _openBookmarkLibrary,
               icon: const Icon(Icons.bookmarks_outlined),
@@ -205,6 +247,25 @@ class _QuranPageState extends State<QuranPage> {
                     ),
                   );
                 },
+              ),
+            if (_downloading)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Saving offline Quran: $_downloadedSurahs / 114 Surahs',
+                      style: const TextStyle(color: _qGold, fontSize: 12),
+                    ),
+                    const SizedBox(height: 5),
+                    LinearProgressIndicator(
+                      value: _downloadedSurahs / 114,
+                      color: _qGold,
+                      backgroundColor: Colors.white12,
+                    ),
+                  ],
+                ),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -351,38 +412,8 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         prefs.getStringList('quran_bookmarks')?.map(int.parse) ?? []));
   }
 
-  Future<List<dynamic>> _loadVerses() async {
-    final path =
-        '/v1/surah/${widget.number}/editions/quran-uthmani,ur.jalandhry,en.sahih';
-    final response = await http
-        .get(Uri.https('api.alquran.cloud', path))
-        .timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200) {
-      throw Exception('Unable to retrieve this Surah.');
-    }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    if (json['code'] != 200) throw Exception('Quran source returned an error.');
-    final editions = json['data'] as List<dynamic>;
-    if (editions.length < 3) {
-      throw Exception('Required translation editions were not returned.');
-    }
-    final arabic = editions[0]['ayahs'] as List<dynamic>;
-    final urdu = editions[1]['ayahs'] as List<dynamic>;
-    final english = editions[2]['ayahs'] as List<dynamic>;
-    if (arabic.length != urdu.length || arabic.length != english.length) {
-      throw Exception('The Arabic and translation verse counts do not match.');
-    }
-    return List.generate(
-      arabic.length,
-      (i) => {
-        'number': arabic[i]['numberInSurah'],
-        'globalNumber': arabic[i]['number'],
-        'arabic': arabic[i]['text'],
-        'urdu': urdu[i]['text'],
-        'english': english[i]['text'],
-      },
-    );
-  }
+  Future<List<dynamic>> _loadVerses() =>
+      OfflineQuranService.instance.loadSurah(widget.number);
 
   Future<void> _saveLastRead(int ayah) async {
     final prefs = await SharedPreferences.getInstance();
