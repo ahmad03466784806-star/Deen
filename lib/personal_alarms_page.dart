@@ -7,7 +7,7 @@ class PersonalAlarmsPage extends StatefulWidget { const PersonalAlarmsPage({supe
 class _PersonalAlarmsPageState extends State<PersonalAlarmsPage> {
   final _service = PersonalAlarmService.instance; List<DeenAlarm> _alarms = []; bool _loading = true; bool _busy = false;
   @override void initState() { super.initState(); _load(); }
-  Future<void> _load() async { await _service.initialize(); final values = await _service.getAlarms(); if (!mounted) return; setState(() { _alarms = values; _loading = false; }); }
+  Future<void> _load() async { if (kIsWeb) { if (mounted) setState(() => _loading = false); return; } await _service.initialize(); final values = await _service.getAlarms(); if (!mounted) return; setState(() { _alarms = values; _loading = false; }); }
   Future<void> _edit([DeenAlarm? old]) async {
     final name = TextEditingController(text: old?.label ?? 'My alarm');
     var time = TimeOfDay(hour: old?.hour ?? 7, minute: old?.minute ?? 0);
@@ -50,8 +50,8 @@ class _PersonalAlarmsPageState extends State<PersonalAlarmsPage> {
   String _time(DeenAlarm a) => TimeOfDay(hour: a.hour, minute: a.minute).format(context);
   String _days(DeenAlarm a) => a.weekdays.isEmpty ? 'One time' : a.weekdays.map((d) => const ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d-1]).join(' • ');
   @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFF062F2D), appBar: AppBar(backgroundColor: const Color(0xFF062F2D), foregroundColor: _cream, title: const Text('My Alarms')),
-    floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : () => _edit(), backgroundColor: _gold, foregroundColor: const Color(0xFF062F2D), icon: const Icon(Icons.add_alarm), label: const Text('Add alarm')),
-    body: _loading ? const Center(child: CircularProgressIndicator(color: _gold)) : _alarms.isEmpty
+    floatingActionButton: kIsWeb ? null : FloatingActionButton.extended(onPressed: _busy ? null : () => _edit(), backgroundColor: _gold, foregroundColor: const Color(0xFF062F2D), icon: const Icon(Icons.add_alarm), label: const Text('Add alarm')),
+    body: kIsWeb ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Personal alarms are available in the DEEN Android app.', textAlign: TextAlign.center, style: TextStyle(color: _cream)))) : _loading ? const Center(child: CircularProgressIndicator(color: _gold)) : _alarms.isEmpty
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.alarm, color: _gold, size: 68), const SizedBox(height: 12), const Text('No personal alarms yet', style: TextStyle(color: _cream, fontSize: 18)),
           const SizedBox(height: 8), const Text('Set a time and choose repeat days.', style: TextStyle(color: Colors.white70)), const SizedBox(height: 14), FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add_alarm), label: const Text('Set first alarm'))]))
       : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
