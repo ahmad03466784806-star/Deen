@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _cDeep = Color(0xFF062F2D);
 const _cGreen = Color(0xFF0A403B);
@@ -32,12 +33,29 @@ class _IslamicCalendarPageState extends State<IslamicCalendarPage> {
         'country': _country.text.trim(),
         'method': '1',
       });
-      final response = await http.get(uri);
-      if (response.statusCode != 200) throw Exception('Calendar service returned ${response.statusCode}.');
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
-      if (json['code'] != 200) throw Exception('Calendar data is unavailable.');
-      if (!mounted) return;
-      setState(() => _days = json['data'] as List<dynamic>);
+      final prefs = await SharedPreferences.getInstance();
+      final cacheKey =
+          'deen_hijri_calendar_${_city.text.trim().toLowerCase()}_${_country.text.trim().toLowerCase()}_${_month.year}_${_month.month}';
+      try {
+        final response = await http.get(uri).timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) {
+          throw Exception('Calendar service returned ${response.statusCode}.');
+        }
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        if (json['code'] != 200) throw Exception('Calendar data is unavailable.');
+        final days = json['data'] as List<dynamic>;
+        await prefs.setString(cacheKey, jsonEncode(days));
+        if (!mounted) return;
+        setState(() => _days = days);
+      } catch (networkError) {
+        final cached = prefs.getString(cacheKey);
+        if (cached == null) rethrow;
+        if (!mounted) return;
+        setState(() {
+          _days = jsonDecode(cached) as List<dynamic>;
+          _error = 'Offline: showing the previously saved calendar.';
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Calendar load nahi ho saka. $e');
     } finally {
