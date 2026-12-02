@@ -1,0 +1,83 @@
+# DEEN roadmap status
+
+Last reviewed: 2 December 2026
+
+This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
+
+## Islamic home
+
+| Feature | Status | Notes |
+|---|---|---|
+| Premium Islamic home UI | Implemented | Dark emerald/teal theme with gold accents. |
+| Digital clock | Implemented | Live clock card. |
+| Android home-screen clock/prayer widgets | Implemented in code | Must be installed and tested on a physical Android launcher. |
+| Prayer times | Implemented in code | Location and manual city options, Hanafi Asr setting and cached service data. Verify GPS permissions, timezone and calculations on-device. |
+| Prayer alarms | Implemented in code | Scheduling and notification flow; physical-device and reboot/battery tests remain. |
+| Personal alarms | Implemented in code | Add/edit/delete and repeat days. A full-screen ringing screen with snooze/dismiss is still pending. |
+| Tasbih | Implemented | Counter, target and progress saved locally. |
+| Qibla | Partial | Calculates bearing from GPS/manual coordinates. It is not yet a live sensor compass. |
+| Islamic calendar | Implemented in code | Hijri month data is cached; local moon-sighting may differ. |
+| Six Kalimas, Ayatul Kursi and Durood-e-Ibrahimi | Text included | Continue source/pronunciation review. Darood audio auto-play on app launch is not yet implemented; a verified recording/source is required. |
+
+## Quran
+
+| Feature | Status | Notes |
+|---|---|---|
+| Arabic, Urdu and English reading | Implemented | Current translation labels and source information appear in the reader. |
+| Zoom, copy ayah, bookmarks and last-read position | Implemented | Stored locally on the device. |
+| Offline Quran text | Implemented in code | Download complete text/translations before going offline. |
+| Offline ayah audio download | Implemented in code | Downloaded ayah files are stored on-device. |
+| Background audio and Android media controls | Implemented in code | Shared audio service merged; real Android lock-screen, notification and battery behaviour still needs device testing. |
+| Continuous full-Surah/playlist playback | Pending | Current implementation starts the selected ayah; playlist/next-ayah flow is a later enhancement. |
+
+## Other Islamic pages
+
+| Feature | Status | Notes |
+|---|---|---|
+| Duas & Azkar | Partial | Quranic duas include references; the full collection needs a wider source audit. |
+| Janazah adult method and duas | Implemented in code | Hanafi procedure, full adult duas and links to hadith/fiqh sources. |
+| Janazah child duas | Implemented in code | Boy/girl forms included and labelled as Hanafi fiqh wording, not misrepresented as a direct Prophetic hadith. |
+| Janazah pictures/visual step guide | Pending | Current guide is text-based. |
+| Deen ka Khazana | Partial | Bukhari and Muslim collection links are present. Complete in-app Arabic + Urdu + English texts are not imported. Verified editions, translation rights/licensing and a stable data source/API must be confirmed first. |
+
+## Personal Files
+
+| Feature | Status | Notes |
+|---|---|---|
+| Add, search, rename, share and delete files | Implemented | Local/on-device storage. |
+| Folders and move-between-folders | Implemented | Folder names are saved locally. |
+| Image preview | Implemented | In-app image preview. |
+| PDF preview | Implemented | In-app PDF viewer merged. |
+| Storage limits | Current limitation | 350 KB per file and 1 MB total; current SharedPreferences/base64 storage is not suitable for a large file library. |
+| Encrypted file storage | Pending | Current local files are not encrypted. |
+| Document scanning | Pending | Camera scan/crop/export flow not connected. |
+| Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
+
+## Islamic Community
+
+| Feature | Status | Notes |
+|---|---|---|
+| Local posts, likes and comments | Partial | Current content is stored only on the same device. |
+| User accounts and profiles | Pending | Requires Firebase Authentication and profile model. |
+| Shared posts and comments | Pending | Requires Firestore and security rules. |
+| Image/video uploads | Pending | Requires Cloud Storage and moderation/size controls. |
+| Reels and live streaming | Pending | Requires additional media infrastructure; not just a Firestore toggle. |
+
+## Firebase, deployment and release
+
+- Firebase Hosting is configured for the web build.
+- Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
+- Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
+- GitHub automatic Hosting deployment still needs the repository Actions secret named `FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB`.
+- GitHub Actions currently runs dependency resolution, analysis, tests and Web release build. Firebase deployment is skipped until that secret exists.
+- Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
+
+## Next development order
+
+1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
+2. Test prayer alarms, personal alarms, home widgets and Quran background playback on the target Android phone.
+3. Complete Personal Files storage architecture (larger files, encryption, scanning and cloud backup).
+4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
+5. Build the Community backend and moderation controls.
+6. Confirm licensed hadith data/translation editions before embedding complete Bukhari and Muslim.
+7. Complete Codemagic signing and release validation.
