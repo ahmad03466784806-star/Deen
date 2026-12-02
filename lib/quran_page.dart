@@ -468,7 +468,7 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         final savedAudio =
             await OfflineQuranAudioService.instance.localAyah(globalNumber);
         if (savedAudio != null) {
-          await _player.play(DeviceFileSource(savedAudio.path));
+          await _player.play(DeviceFileSource(savedAudio));
         } else {
           await _player.play(UrlSource(
             'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
