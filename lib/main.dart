@@ -628,6 +628,7 @@ class _FilesPageState extends State<FilesPage> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     try {
+      _folders.addAll(prefs.getStringList('deen_personal_folders_v1') ?? const <String>[]);
       final raw = prefs.getString(_key);
       if (raw != null) {
         _files.addAll((jsonDecode(raw) as List)
