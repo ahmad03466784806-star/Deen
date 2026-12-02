@@ -65,6 +65,92 @@ class _QuranPageState extends State<QuranPage> {
     ).then((_) => _loadLastRead());
   }
 
+  Future<void> _openBookmarkLibrary() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = (prefs.getStringList('quran_bookmarks') ?? <String>[])
+        .map((value) => int.tryParse(value))
+        .whereType<int>()
+        .toSet()
+        .toList()
+      ..sort();
+
+    if (!mounted) return;
+    if (saved.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Abhi koi Quran bookmark save nahi hai.')),
+      );
+      return;
+    }
+
+    try {
+      final surahs = await _surahs;
+      final locations = <int, Map<String, dynamic>>{};
+      var firstGlobalAyah = 1;
+      for (final item in surahs) {
+        final surah = item as Map<String, dynamic>;
+        final count = surah['numberOfAyahs'] as int;
+        for (final global in saved.where((n) =>
+            n >= firstGlobalAyah && n < firstGlobalAyah + count)) {
+          locations[global] = {
+            'surah': surah,
+            'ayah': global - firstGlobalAyah + 1,
+          };
+        }
+        firstGlobalAyah += count;
+      }
+
+      if (!mounted) return;
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: _qGreen,
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * .72,
+            child: Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Text('Saved Quran bookmarks',
+                      style: TextStyle(color: _qCream, fontSize: 19,
+                          fontWeight: FontWeight.bold)),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: saved.where(locations.containsKey).map((global) {
+                      final location = locations[global]!;
+                      final surah = location['surah'] as Map<String, dynamic>;
+                      final ayah = location['ayah'] as int;
+                      return ListTile(
+                        leading: const Icon(Icons.bookmark, color: _qGold),
+                        title: Text(surah['englishName'] as String,
+                            style: const TextStyle(color: _qCream)),
+                        subtitle: Text('Surah \${surah['number']} • Ayah $ayah',
+                            style: const TextStyle(color: Colors.white70)),
+                        trailing: const Icon(Icons.arrow_forward,
+                            color: _qGold),
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _openSurah(surah, startAyah: ayah);
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Bookmarks load nahi ho sake: $error')),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -78,6 +164,13 @@ class _QuranPageState extends State<QuranPage> {
           title: const Text('Al-Quran Majeed'),
           backgroundColor: _qDeep,
           foregroundColor: _qCream,
+          actions: [
+            IconButton(
+              tooltip: 'Saved bookmarks',
+              onPressed: _openBookmarkLibrary,
+              icon: const Icon(Icons.bookmarks_outlined),
+            ),
+          ],
         ),
         body: Column(
           children: [
