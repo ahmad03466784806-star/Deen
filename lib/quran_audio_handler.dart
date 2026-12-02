@@ -21,7 +21,6 @@ Future<void> initializeQuranAudio() async {
 class QuranAudioHandler extends BaseAudioHandler
     with QueueHandler, SeekHandler {
   final AudioPlayer _player = AudioPlayer();
-  StreamSubscription<int?>? _indexSubscription;
   List<MediaItem> _items = [];
 
   QuranAudioHandler() {
@@ -33,7 +32,7 @@ class QuranAudioHandler extends BaseAudioHandler
         ));
       },
     );
-    _indexSubscription = _player.currentIndexStream.listen((index) {
+    _player.currentIndexStream.listen((index) {
       if (index != null && index >= 0 && index < _items.length) {
         mediaItem.add(_items[index]);
       }
