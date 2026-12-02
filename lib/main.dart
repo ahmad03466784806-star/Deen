@@ -390,6 +390,7 @@ class TasbihPage extends StatefulWidget {
 class _TasbihPageState extends State<TasbihPage> {
   int count = 0;
   int target = 33;
+  int completedRounds = 0;
   String zikr = 'SubhanAllah';
   bool _ready = false;
 
@@ -405,6 +406,7 @@ class _TasbihPageState extends State<TasbihPage> {
     setState(() {
       count = prefs.getInt('tasbih_count') ?? 0;
       target = prefs.getInt('tasbih_target') ?? 33;
+      completedRounds = prefs.getInt('tasbih_completed_rounds') ?? 0;
       zikr = prefs.getString('tasbih_zikr') ?? 'SubhanAllah';
       _ready = true;
     });
@@ -414,6 +416,7 @@ class _TasbihPageState extends State<TasbihPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('tasbih_count', count);
     await prefs.setInt('tasbih_target', target);
+    await prefs.setInt('tasbih_completed_rounds', completedRounds);
     await prefs.setString('tasbih_zikr', zikr);
   }
 
@@ -429,6 +432,15 @@ class _TasbihPageState extends State<TasbihPage> {
 
   void _reset() {
     setState(() => count = 0);
+    _saveProgress();
+  }
+
+  void _newRound() {
+    if (count == 0) return;
+    setState(() {
+      if (count >= target) completedRounds++;
+      count = 0;
+    });
     _saveProgress();
   }
 
@@ -454,7 +466,7 @@ class _TasbihPageState extends State<TasbihPage> {
       Text(zikr, style: const TextStyle(fontSize: 22, color: gold, fontWeight: FontWeight.bold)),
       const SizedBox(height: 20),
       Text('$count', style: const TextStyle(fontSize: 76, color: cream, fontWeight: FontWeight.w300)),
-      Text('Target: $target', style: TextStyle(color: cream.withOpacity(.65))),
+      Text('Target: $target  •  Completed rounds: $completedRounds', style: TextStyle(color: cream.withOpacity(.65))),
       const SizedBox(height: 28),
       GestureDetector(onTap: _increment, child: Container(
         width: 190, height: 190, decoration: BoxDecoration(shape: BoxShape.circle,
@@ -469,7 +481,7 @@ class _TasbihPageState extends State<TasbihPage> {
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         OutlinedButton.icon(onPressed: _reset, icon: const Icon(Icons.refresh), label: const Text('Reset')),
         const SizedBox(width: 12),
-        OutlinedButton.icon(onPressed: _reset, icon: const Icon(Icons.restart_alt), label: const Text('New round')),
+        OutlinedButton.icon(onPressed: _newRound, icon: const Icon(Icons.restart_alt), label: const Text('New round')),
       ]),
       const SizedBox(height: 12),
       Text('Your count is saved on this device.', style: TextStyle(color: cream.withOpacity(.55), fontSize: 11)),
