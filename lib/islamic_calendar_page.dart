@@ -21,6 +21,20 @@ class _IslamicCalendarPageState extends State<IslamicCalendarPage> {
   String? _error;
   List<dynamic> _days = [];
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreCalendarSettings();
+  }
+
+  Future<void> _restoreCalendarSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    _city.text = prefs.getString('deen_calendar_city') ?? '';
+    _country.text = prefs.getString('deen_calendar_country') ?? 'Pakistan';
+    if (_city.text.trim().isNotEmpty) _loadMonth();
+  }
+
   Future<void> _loadMonth() async {
     if (_city.text.trim().isEmpty || _country.text.trim().isEmpty) {
       setState(() => _error = 'Enter your city and country to load the local Hijri calendar.');
@@ -34,6 +48,8 @@ class _IslamicCalendarPageState extends State<IslamicCalendarPage> {
         'method': '1',
       });
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('deen_calendar_city', _city.text.trim());
+      await prefs.setString('deen_calendar_country', _country.text.trim());
       final cacheKey =
           'deen_hijri_calendar_${_city.text.trim().toLowerCase()}_${_country.text.trim().toLowerCase()}_${_month.year}_${_month.month}';
       try {
