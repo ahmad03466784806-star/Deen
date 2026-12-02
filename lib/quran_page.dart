@@ -466,18 +466,41 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         await quranAudioHandler.play();
         return;
       }
-      final savedAudio =
-          await OfflineQuranAudioService.instance.localAyah(globalNumber);
-      final uri = savedAudio != null
-          ? Uri.file(savedAudio)
-          : Uri.parse(
-              'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
-            );
-      await quranAudioHandler.playAyah(
-        globalNumber: globalNumber,
-        surahName: widget.name,
-        ayahNumber: ayahNumber,
-        uri: uri,
+
+      // Build a playlist from the selected ayah through the end of this
+      // Surah. Playback then advances automatically after every ayah.
+      final verses = await _verses;
+      final remaining = verses
+          .where((v) => (v['number'] as int) >= ayahNumber)
+          .toList();
+      final items = <MediaItem>[];
+      final uris = <Uri>[];
+      for (final rawVerse in remaining) {
+        final verse = rawVerse as Map<String, dynamic>;
+        final global = verse['globalNumber'] as int;
+        final number = verse['number'] as int;
+        final localAudio =
+            await OfflineQuranAudioService.instance.localAyah(global);
+        final uri = localAudio != null
+            ? Uri.file(localAudio)
+            : Uri.parse(
+                'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$global.mp3',
+              );
+        items.add(MediaItem(
+          id: global.toString(),
+          title: '${widget.name} • Ayah $number',
+          album: 'Al-Quran Majeed',
+          artist: 'Mishary Rashid Alafasy',
+        ));
+        uris.add(uri);
+      }
+      final selectedIndex =
+          items.indexWhere((item) => item.id == globalNumber.toString());
+      if (selectedIndex < 0) return;
+      await quranAudioHandler.playSurahFromAyah(
+        items: items,
+        uris: uris,
+        startIndex: selectedIndex,
       );
     } catch (e) {
       if (mounted) {
