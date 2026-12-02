@@ -1,4 +1,6 @@
-import 'package:audioplayers/audioplayers.dart';
+import 'dart:async';
+import 'package:audio_service/audio_service.dart';
+import 'quran_audio_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -382,7 +384,8 @@ class QuranSurahPage extends StatefulWidget {
 
 class _QuranSurahPageState extends State<QuranSurahPage> {
   late Future<List<dynamic>> _verses = _loadVerses();
-  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<PlaybackState>? _playbackSubscription;
+  StreamSubscription<MediaItem?>? _mediaSubscription;
   final Set<int> _bookmarks = {};
   double _arabicSize = 27;
   double _translationSize = 17;
@@ -396,11 +399,11 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
   void initState() {
     super.initState();
     _loadBookmarks();
-    _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() {
-        _playingAyah = null;
-        _isPlaying = false;
-      });
+    _playbackSubscription = quranAudioHandler.playbackState.listen((state) {
+      if (mounted) setState(() => _isPlaying = state.playing);
+    });
+    _mediaSubscription = quranAudioHandler.mediaItem.listen((item) {
+      if (mounted) setState(() => _playingAyah = int.tryParse(item?.id ?? ''));
     });
   }
 
@@ -453,39 +456,31 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
   }
 
   Future<void> _playAyah(int globalNumber, int ayahNumber) async {
-    // Keep the reader's position even when they resume listening later.
     await _saveLastRead(ayahNumber);
     try {
       if (_playingAyah == globalNumber && _isPlaying) {
-        await _player.pause();
-        if (mounted) setState(() => _isPlaying = false);
+        await quranAudioHandler.pause();
         return;
       }
       if (_playingAyah == globalNumber) {
-        await _player.resume();
-      } else {
-        await _player.stop();
-        final savedAudio =
-            await OfflineQuranAudioService.instance.localAyah(globalNumber);
-        if (savedAudio != null) {
-          await _player.play(DeviceFileSource(savedAudio));
-        } else {
-          await _player.play(UrlSource(
-            'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
-            mimeType: 'audio/mpeg',
-          ));
-        }
+        await quranAudioHandler.play();
+        return;
       }
-      if (mounted) setState(() {
-        _playingAyah = globalNumber;
-        _isPlaying = true;
-      });
+      final savedAudio =
+          await OfflineQuranAudioService.instance.localAyah(globalNumber);
+      final uri = savedAudio != null
+          ? Uri.file(savedAudio)
+          : Uri.parse(
+              'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
+            );
+      await quranAudioHandler.playAyah(
+        globalNumber: globalNumber,
+        surahName: widget.name,
+        ayahNumber: ayahNumber,
+        uri: uri,
+      );
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _playingAyah = null;
-          _isPlaying = false;
-        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Tilawat play nahi ho saki: $e')),
         );
@@ -495,7 +490,8 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
 
   @override
   void dispose() {
-    _player.dispose();
+    _playbackSubscription?.cancel();
+    _mediaSubscription?.cancel();
     super.dispose();
   }
 

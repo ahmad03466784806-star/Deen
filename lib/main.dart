@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'quran_audio_handler.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -18,7 +19,11 @@ import 'janaza_page.dart';
 import 'duas_page.dart';
 import 'deen_khazana_page.dart';
 
-void main() => runApp(const DeenApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeQuranAudio();
+  runApp(const DeenApp());
+}
 
 const Color deep = Color(0xFF062F2D);
 const Color deep2 = Color(0xFF0A403B);
