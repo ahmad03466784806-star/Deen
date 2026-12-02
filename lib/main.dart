@@ -616,6 +616,8 @@ class _FilesPageState extends State<FilesPage> {
   final List<Map<String, dynamic>> _files = [];
   bool _loading = true;
   String _query = '';
+  final Set<String> _folders = {'General'};
+  String _selectedFolder = 'All';
 
   @override
   void initState() {
@@ -626,10 +628,14 @@ class _FilesPageState extends State<FilesPage> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     try {
+      _folders.addAll(prefs.getStringList('deen_personal_folders_v1') ?? const <String>[]);
       final raw = prefs.getString(_key);
       if (raw != null) {
         _files.addAll((jsonDecode(raw) as List)
             .map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+      for (final file in _files) {
+        _folders.add((file['folder'] as String?) ?? 'General');
       }
     } catch (_) {
       _files.clear();
@@ -643,6 +649,40 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   int get _used => _files.fold<int>(0, (sum, f) => sum + (f['size'] as int));
+
+  Future<void> _createFolder() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: deep2,
+      title: const Text('Create folder'),
+      content: TextField(controller: controller, autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(hintText: 'e.g. Documents, Family, Work')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+          child: const Text('Create')),
+      ],
+    ));
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    if (name.length > 32 || name.contains('/') || name.contains(String.fromCharCode(92))) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Folder name must be 1–32 characters and cannot contain slashes.')));
+      return;
+    }
+    if (_folders.any((folder) => folder.toLowerCase() == name.toLowerCase())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('A folder with this name already exists.')));
+      return;
+    }
+    setState(() {
+      _folders.add(name);
+      _selectedFolder = name;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('deen_personal_folders_v1', _folders.toList());
+  }
 
   Future<void> _pick() async {
     try {
@@ -665,6 +705,7 @@ class _FilesPageState extends State<FilesPage> {
           'name': f.name,
           'extension': (f.extension ?? '').toLowerCase(),
           'size': bytes.length,
+          'folder': _selectedFolder == 'All' ? 'General' : _selectedFolder,
           'data': base64Encode(bytes),
         });
         added++;
@@ -739,6 +780,33 @@ class _FilesPageState extends State<FilesPage> {
     await _save();
   }
 
+  Future<void> _moveToFolder(Map<String, dynamic> f) async {
+    final current = (f['folder'] as String?) ?? 'General';
+    var destination = current;
+    final selected = await showDialog<String>(context: context, builder: (ctx) =>
+      StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+        backgroundColor: deep2,
+        title: const Text('Move file to folder'),
+        content: DropdownButtonFormField<String>(
+          value: destination,
+          dropdownColor: deep2,
+          items: _folders.map((folder) =>
+            DropdownMenuItem(value: folder, child: Text(folder))).toList(),
+          onChanged: (value) {
+            if (value != null) refresh(() => destination = value);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, destination),
+            child: const Text('Move')),
+        ],
+      )));
+    if (selected == null || selected == current) return;
+    setState(() => f['folder'] = selected);
+    await _save();
+  }
+
   Future<void> _delete(Map<String, dynamic> f) async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       backgroundColor: deep2,
@@ -757,7 +825,9 @@ class _FilesPageState extends State<FilesPage> {
   @override
   Widget build(BuildContext context) {
     final visible = _files.where((f) =>
-      (f['name'] as String).toLowerCase().contains(_query.toLowerCase())).toList();
+      (f['name'] as String).toLowerCase().contains(_query.toLowerCase()) &&
+      (_selectedFolder == 'All' ||
+       ((f['folder'] as String?) ?? 'General') == _selectedFolder)).toList();
     return DeenBackground(child: Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
@@ -770,6 +840,21 @@ class _FilesPageState extends State<FilesPage> {
           onChanged: (v) => setState(() => _query = v),
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search files'),
         )),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 2), child: Row(children: [
+          Expanded(child: DropdownButtonFormField<String>(
+            value: _selectedFolder,
+            dropdownColor: deep2,
+            decoration: const InputDecoration(labelText: 'Folder', prefixIcon: Icon(Icons.folder_outlined)),
+            items: [
+              const DropdownMenuItem(value: 'All', child: Text('All folders')),
+              ..._folders.map((folder) => DropdownMenuItem(value: folder, child: Text(folder))),
+            ],
+            onChanged: (value) => setState(() => _selectedFolder = value ?? 'All'),
+          )),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(tooltip: 'Create folder', onPressed: _createFolder,
+            icon: const Icon(Icons.create_new_folder_outlined, color: gold)),
+        ])),
         Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 4), child: Row(children: [
           Expanded(child: Text(_files.length.toString() + ' files • ' +
             (_used / 1024).toStringAsFixed(0) + ' KB used',
@@ -806,7 +891,7 @@ class _FilesPageState extends State<FilesPage> {
                           Text(f['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: cream, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 3),
-                          Text(((f['size'] as int) / 1024).toStringAsFixed(1) + ' KB • Tap to preview',
+                          Text('${((f['size'] as int) / 1024).toStringAsFixed(1)} KB • ${(f['folder'] as String?) ?? 'General'} • Tap to preview',
                             style: TextStyle(color: cream.withOpacity(.55), fontSize: 11)),
                         ],
                       ))),
@@ -815,10 +900,12 @@ class _FilesPageState extends State<FilesPage> {
                       PopupMenuButton<String>(
                         onSelected: (v) {
                           if (v == 'Rename') _rename(f);
+                          if (v == 'Move') _moveToFolder(f);
                           if (v == 'Delete') _delete(f);
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'Rename', child: Text('Rename')),
+                          PopupMenuItem(value: 'Move', child: Text('Move to folder')),
                           PopupMenuItem(value: 'Delete', child: Text('Delete')),
                         ],
                       ),
