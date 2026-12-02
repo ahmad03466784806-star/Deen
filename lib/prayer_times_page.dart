@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_alarm_service.dart';
 import 'prayer_times_service.dart';
 
@@ -53,6 +54,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
   Future<void> _loadAlarmSettings() async {
     await _alarms.initialize();
     final selected = await _alarms.enabledPrayers();
+    final prefs = await SharedPreferences.getInstance();
+    _city.text = prefs.getString('prayer_city') ?? _city.text;
+    _country.text = prefs.getString('prayer_country') ?? _country.text;
     if (mounted) setState(() => _enabled = selected);
   }
 
@@ -131,7 +135,14 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
 
   Future<void> _saveCalculationSettings() async {
     await _service.saveCalculationSettings(newMethod: _method, newSchool: _school);
-    await _service.fetchByCity(_city.text, _country.text);
+    final prefs = await SharedPreferences.getInstance();
+    final latitude = prefs.getDouble('prayer_latitude');
+    final longitude = prefs.getDouble('prayer_longitude');
+    if (latitude != null && longitude != null) {
+      await _service.fetchByCoordinates(latitude, longitude);
+    } else {
+      await _service.fetchByCity(_city.text, _country.text);
+    }
     if (_enabled.isNotEmpty && _service.timings != null) {
       final count = await _alarms.scheduleEnabledPrayers(todayTimings: _service.timings!);
       if (mounted) setState(() =>
