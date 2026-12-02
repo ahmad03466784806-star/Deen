@@ -192,32 +192,51 @@ class PrayerAlarmService {
     int method,
     int school,
   ) async {
-    late Uri uri;
-    if (latitude != null && longitude != null) {
-      final noon = DateTime(date.year, date.month, date.day, 12);
-      final timestamp = noon.millisecondsSinceEpoch ~/ 1000;
-      uri = Uri.https('api.aladhan.com', '/v1/timings/$timestamp', {
-        'latitude': '$latitude', 'longitude': '$longitude',
-        'method': '$method', 'school': '$school',
-      });
-    } else if (city != null && country != null) {
-      final dateText = '${date.day.toString().padLeft(2, '0')}-'
-          '${date.month.toString().padLeft(2, '0')}-${date.year}';
-      uri = Uri.https('api.aladhan.com', '/v1/timingsByCity/$dateText', {
-        'city': city, 'country': country,
-        'method': '$method', 'school': '$school',
-      });
-    } else {
-      throw Exception('Set your prayer location before enabling alarms.');
+    final prefs = await SharedPreferences.getInstance();
+    final dateKey =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final locationKey = latitude != null && longitude != null
+        ? '${latitude.toStringAsFixed(3)}_${longitude.toStringAsFixed(3)}'
+        : '${(city ?? '').toLowerCase()}_${(country ?? '').toLowerCase()}';
+    final cacheKey = 'deen_alarm_times_${dateKey}_${locationKey}_${method}_${school}';
+    try {
+      late Uri uri;
+      if (latitude != null && longitude != null) {
+        final noon = DateTime(date.year, date.month, date.day, 12);
+        final timestamp = noon.millisecondsSinceEpoch ~/ 1000;
+        uri = Uri.https('api.aladhan.com', '/v1/timings/$timestamp', {
+          'latitude': '$latitude', 'longitude': '$longitude',
+          'method': '$method', 'school': '$school',
+        });
+      } else if (city != null && country != null) {
+        final dateText = '${date.day.toString().padLeft(2, '0')}-'
+            '${date.month.toString().padLeft(2, '0')}-${date.year}';
+        uri = Uri.https('api.aladhan.com', '/v1/timingsByCity/$dateText', {
+          'city': city, 'country': country,
+          'method': '$method', 'school': '$school',
+        });
+      } else {
+        throw Exception('Set your prayer location before enabling alarms.');
+      }
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) {
+        throw Exception('Prayer service HTTP ${response.statusCode}');
+      }
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      if (json['code'] != 200) {
+        throw Exception('Prayer service returned an error.');
+      }
+      final data = json['data'] as Map<String, dynamic>;
+      final timings = Map<String, dynamic>.from(data['timings'] as Map);
+      await prefs.setString(cacheKey, jsonEncode(timings));
+      return timings;
+    } catch (_) {
+      final cached = prefs.getString(cacheKey);
+      if (cached != null) {
+        return Map<String, dynamic>.from(jsonDecode(cached) as Map);
+      }
+      rethrow;
     }
-    final response = await http.get(uri).timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) {
-      throw Exception('Prayer service HTTP ${response.statusCode}');
-    }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    if (json['code'] != 200) throw Exception('Prayer service returned an error.');
-    final data = json['data'] as Map<String, dynamic>;
-    return Map<String, dynamic>.from(data['timings'] as Map);
   }
 
   Future<void> _cancelPrayerNotifications() async {
