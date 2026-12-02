@@ -321,16 +321,17 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
         await _player.stop();
         final surah = widget.number.toString().padLeft(3, '0');
         final ayah = ayahNumber.toString().padLeft(3, '0');
+        // Prefer the direct MP3 endpoint; the legacy Quran-Project URL
+        // may return a missing/unsupported resource in browsers.
         final audioUrls = [
-          'https://the-quran-project.github.io/Quran-Audio/Data/1/${widget.number}_$ayahNumber.mp3',
-          'https://everyayah.com/data/Alafasy_128kbps/$surah$ayah.mp3',
           'https://cdn.islamic.network/quran/audio/128/ar.alafasy/$globalNumber.mp3',
+          'https://everyayah.com/data/Alafasy_128kbps/$surah$ayah.mp3',
         ];
         Object? lastError;
         var started = false;
         for (final url in audioUrls) {
           try {
-            await _player.play(UrlSource(url));
+            await _player.play(UrlSource(url, mimeType: 'audio/mpeg'));
             started = true;
             break;
           } catch (error) {
