@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -139,5 +140,19 @@ class PrayerTimesService extends ChangeNotifier {
     timings = Map<String, dynamic>.from(data['timings'] as Map);
     hijriDate = '${data['date']['hijri']['date']} AH';
     locationLabel = label;
+    await _syncHomeWidget();
+  }
+
+  Future<void> _syncHomeWidget() async {
+    final current = timings ?? {};
+    await HomeWidget.saveWidgetData<String>(
+        'widget_location', 'DEEN • $locationLabel');
+    for (final prayer in prayerNames) {
+      await HomeWidget.saveWidgetData<String>(
+        'widget_${prayer.toLowerCase()}',
+        current[prayer]?.toString() ?? '—:—',
+      );
+    }
+    await HomeWidget.updateWidget(name: 'DeenPrayerWidgetProvider');
   }
 }
