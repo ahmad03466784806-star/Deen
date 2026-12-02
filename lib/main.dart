@@ -60,9 +60,21 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      PrayerTimesService.instance.initialize();
-      PrayerAlarmService.instance.initialize();
+      _preparePrayerNotifications();
     });
+  }
+
+  Future<void> _preparePrayerNotifications() async {
+    final prayerService = PrayerTimesService.instance;
+    final alarmService = PrayerAlarmService.instance;
+    await prayerService.initialize();
+    await alarmService.initialize();
+    final enabled = await alarmService.enabledPrayers();
+    if (enabled.isNotEmpty && prayerService.timings != null) {
+      await alarmService.scheduleEnabledPrayers(
+        todayTimings: prayerService.timings!,
+      );
+    }
   }
 
   int index = 0;
