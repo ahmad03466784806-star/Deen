@@ -131,10 +131,4 @@ class QuranAudioHandler extends BaseAudioHandler
   @override
   Future<void> onNotificationDeleted() => stop();
 
-  @override
-  Future<void> onClose() async {
-    await _indexSubscription?.cancel();
-    await _player.dispose();
-    await super.onClose();
-  }
 }
