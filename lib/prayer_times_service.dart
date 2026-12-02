@@ -144,6 +144,7 @@ class PrayerTimesService extends ChangeNotifier {
   }
 
   Future<void> _syncHomeWidget() async {
+    if (kIsWeb) return;
     final current = timings ?? {};
     await HomeWidget.saveWidgetData<String>(
         'widget_location', 'DEEN • $locationLabel');
