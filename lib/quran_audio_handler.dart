@@ -11,6 +11,7 @@ Future<void> initializeQuranAudio() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.example.deen.quran',
       androidNotificationChannelName: 'Quran recitation',
+      // Keep the media service alive while paused so background resume is safe.
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
     ),
