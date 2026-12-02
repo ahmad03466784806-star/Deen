@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_times_service.dart';
+import 'prayer_alarm_service.dart';
 import 'kalimaat_page.dart';
 import 'quran_page.dart';
 import 'prayer_times_page.dart';
@@ -60,6 +61,7 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       PrayerTimesService.instance.initialize();
+      PrayerAlarmService.instance.initialize();
     });
   }
 
@@ -174,9 +176,9 @@ class HomePage extends StatelessWidget {
                   )),
                   IconButton(
                     tooltip: 'Notifications',
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Notifications will be available after setup.')),
-                    ),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => const PrayerTimesPage(),
+                    )),
                     icon: const Icon(Icons.notifications_none_rounded, color: cream),
                   ),
                 ],
