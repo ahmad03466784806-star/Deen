@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const Color _janazaDeep = Color(0xFF062F2D);
 const Color _janazaGold = Color(0xFFD9B66F);
@@ -28,30 +29,121 @@ class JanazaPage extends StatelessWidget {
               number: '1',
               title: 'Pehli takbeer',
               body: 'Imam ke saath “Allahu Akbar” kahen aur haath bandh lein. '
-                  'Hanafi tareeqe mein pehli takbeer par haath uthaye jate hain. '
+                  'Hanafi tareeqe mein haath pehli takbeer par uthaye jate hain. '
                   'Phir Sana parhein:',
               arabic: 'سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالَىٰ جَدُّكَ وَجَلَّ ثَنَاؤُكَ وَلَا إِلَٰهَ غَيْرُكَ',
-              translation: 'Subhanak Allahumma wa bihamdika wa tabarakasmuka '
-                  'wa ta‘ala jadduka wa jalla thana’uka wa la ilaha ghayruk.',
+              transliteration: 'Subhanaka Allahumma wa bihamdika, wa tabarakasmuka, '
+                  'wa ta‘ala jadduka, wa jalla thana’uka, wa la ilaha ghayruk.',
+              urdu: 'اے اللہ! تو پاک ہے اور تیری ہی حمد ہے، تیرا نام بابرکت ہے، '
+                  'تیری شان بلند ہے، تیری تعریف عظیم ہے، اور تیرے سوا کوئی معبود نہیں۔',
+              english: 'Glory be to You, O Allah, and praise is Yours. Blessed is Your name, '
+                  'Exalted is Your majesty, and great is Your praise. There is no deity besides You.',
+              sourceTitle: 'Hanafi Janazah method — Darul Uloom Deoband',
+              sourceUrl: 'https://islamqa.org/hanafi/darulifta-deoband/78879/',
             ),
             const SizedBox(height: 12),
             const _StepCard(
               number: '2',
               title: 'Doosri takbeer',
               body: 'Doosri takbeer kahen. Hanafi tareeqe mein dobara haath nahi '
-                  'uthaye jate. Durood-e-Ibrahimi parhein, jo namaz mein parha jata hai.',
+                  'uthaye jate. Durood-e-Ibrahimi parhein:',
+              arabic: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ. اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.',
+              transliteration: 'Allahumma salli ‘ala Muhammadin wa ‘ala ali Muhammad, '
+                  'kama sallayta ‘ala ali Ibrahim, innaka Hamidum Majid. '
+                  'Allahumma barik ‘ala Muhammadin wa ‘ala ali Muhammad, '
+                  'kama barakta ‘ala ali Ibrahim, innaka Hamidum Majid.',
+              urdu: 'اے اللہ! محمد ﷺ اور آلِ محمد پر رحمت نازل فرما، جس طرح تو نے آلِ ابراہیم پر رحمت نازل فرمائی۔ '
+                  'بے شک تو تعریف کے لائق، بڑی شان والا ہے۔ اے اللہ! محمد ﷺ اور آلِ محمد پر برکت نازل فرما، '
+                  'جس طرح تو نے آلِ ابراہیم پر برکت نازل فرمائی۔ بے شک تو تعریف کے لائق، بڑی شان والا ہے۔',
+              english: 'O Allah, send blessings upon Muhammad and the family of Muhammad, '
+                  'as You sent blessings upon the family of Ibrahim. You are Praiseworthy, Glorious. '
+                  'O Allah, bless Muhammad and the family of Muhammad, as You blessed the family of Ibrahim. '
+                  'You are Praiseworthy, Glorious.',
+              sourceTitle: 'Sahih al-Bukhari 6357 — Sunnah.com',
+              sourceUrl: 'https://sunnah.com/bukhari:6357',
             ),
             const SizedBox(height: 12),
             const _StepCard(
               number: '3',
               title: 'Teesri takbeer',
-              body: 'Teesri takbeer ke baad mayyit ke liye maghfirat aur rahmat ki dua karein. '
-                  'Yeh mashhoor masnoon dua parhi ja sakti hai:',
-              arabic: 'اللَّهُمَّ اغْفِرْ لِحَيِّنَا وَمَيِّتِنَا وَشَاهِدِنَا وَغَائِبِنَا وَصَغِيرِنَا وَكَبِيرِنَا وَذَكَرِنَا وَأُنْثَانَا',
-              translation: 'Allahummaghfir lihayyina wa mayyitina wa shahidina '
-                  'wa gha’ibina wa saghirina wa kabirina wa dhakarina wa unthana.',
-              note: 'Agar dua yaad na ho to Allah Ta‘ala se mayyit ki maghfirat '
-                  'aur akhirat ki bhalai ki dua karein.',
+              body: 'Teesri takbeer ke baad mayyit aur tamam Musalmanon ke liye yeh dua parhein. '
+                  'Yeh riwayat Abu Hurairah (RA) se manqool hai:',
+              arabic: 'اللَّهُمَّ اغْفِرْ لِحَيِّنَا وَمَيِّتِنَا وَصَغِيرِنَا وَكَبِيرِنَا وَذَكَرِنَا وَأُنْثَانَا وَشَاهِدِنَا وَغَائِبِنَا، اللَّهُمَّ مَنْ أَحْيَيْتَهُ مِنَّا فَأَحْيِهِ عَلَى الْإِسْلَامِ، وَمَنْ تَوَفَّيْتَهُ مِنَّا فَتَوَفَّهُ عَلَى الْإِسْلَامِ، اللَّهُمَّ لَا تَحْرِمْنَا أَجْرَهُ وَلَا تُضِلَّنَا بَعْدَهُ.',
+              transliteration: 'Allahummaghfir li-hayyina wa mayyitina, wa saghirina wa kabirina, '
+                  'wa dhakarina wa unthana, wa shahidina wa gha’ibina. '
+                  'Allahumma man ahyaytahu minna fa-ahyihi ‘alal-Islam, '
+                  'wa man tawaffaytahu minna fatawaffahu ‘alal-Islam. '
+                  'Allahumma la tahrimna ajrahu wa la tudillana ba‘dahu.',
+              urdu: 'اے اللہ! ہمارے زندوں اور فوت شدگان، چھوٹوں اور بڑوں، مردوں اور عورتوں، '
+                  'حاضر اور غائب سب کی مغفرت فرما۔ اے اللہ! ہم میں سے جسے تو زندہ رکھے اسے اسلام پر زندہ رکھ، '
+                  'اور جسے وفات دے اسے اسلام پر وفات دے۔ اے اللہ! ہمیں اس کے اجر سے محروم نہ فرما '
+                  'اور اس کے بعد ہمیں گمراہ نہ کر۔',
+              english: 'O Allah, forgive those of us who are living and those who have died, '
+                  'our young and old, our males and females, those present and absent. '
+                  'Whomever You keep alive among us, keep alive upon Islam; and whom You cause to die, '
+                  'cause to die upon Islam. O Allah, do not deprive us of the reward and do not let us go astray after him.',
+              sourceTitle: 'Sunan Abi Dawud 3201 — Sunnah.com',
+              sourceUrl: 'https://sunnah.com/abudawud:3201',
+              note: 'Hadith ke alfaaz mein riwayat/edition ke mutabiq chhota lafzi farq mil sakta hai. '
+                  'Yahan Arabic matn Sunan Abi Dawud 3201 ke mutabiq diya gaya hai.',
+            ),
+            const SizedBox(height: 12),
+            const _StepCard(
+              number: '3',
+              title: 'Mayyit ke liye ek aur sahih dua',
+              body: 'Sahih Muslim mein Nabi ﷺ se mayyit ke liye yeh lambi dua bhi manqool hai. '
+                  'Yeh Arabic wording mard mayyit ke liye hai:',
+              arabic: 'اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ وَأَكْرِمْ نُزُلَهُ وَوَسِّعْ مُدْخَلَهُ وَاغْسِلْهُ بِالْمَاءِ وَالثَّلْجِ وَالْبَرَدِ وَنَقِّهِ مِنَ الْخَطَايَا كَمَا نَقَّيْتَ الثَّوْبَ الْأَبْيَضَ مِنَ الدَّنَسِ وَأَبْدِلْهُ دَارًا خَيْرًا مِنْ دَارِهِ وَأَهْلًا خَيْرًا مِنْ أَهْلِهِ وَزَوْجًا خَيْرًا مِنْ زَوْجِهِ وَأَدْخِلْهُ الْجَنَّةَ وَأَعِذْهُ مِنْ عَذَابِ الْقَبْرِ وَعَذَابِ النَّارِ.',
+              transliteration: 'Allahummaghfir lahu warhamhu wa ‘afihi wa‘fu ‘anhu, '
+                  'wa akrim nuzulahu wa wassi‘ mudkhalahu, waghsilhu bil-ma’i wath-thalji wal-barad, '
+                  'wa naqqihi minal-khataya kama naqqaytath-thawbal-abyada minad-danas, '
+                  'wa abdilhu daran khayran min darihi wa ahlan khayran min ahlihi wa zawjan khayran min zawjihi, '
+                  'wa adkhilhul-jannata wa a‘idhhu min ‘adhabil-qabri wa ‘adhabin-nar.',
+              urdu: 'اے اللہ! اس کی مغفرت فرما، اس پر رحم فرما، اسے عافیت دے اور اس سے درگزر فرما۔ '
+                  'اس کی مہمانی عزت والی فرما اور اس کی قبر کشادہ فرما۔ اسے پانی، برف اور اولوں سے دھو دے، '
+                  'اور اسے گناہوں سے ایسا پاک کر دے جیسے سفید کپڑا میل سے پاک کیا جاتا ہے۔ '
+                  'اسے اس کے گھر سے بہتر گھر، اس کے اہل سے بہتر اہل اور اس کے جوڑے سے بہتر جوڑا عطا فرما، '
+                  'اسے جنت میں داخل فرما اور قبر و جہنم کے عذاب سے بچا۔',
+              english: 'O Allah, forgive him, have mercy on him, grant him well-being and pardon him. '
+                  'Make his reception honourable and make his entry spacious. Wash him with water, snow and hail; '
+                  'cleanse him of sins as a white garment is cleansed of dirt. Give him a home, family and spouse '
+                  'better than those he had, admit him to Paradise, and protect him from the punishment of the grave and the Fire.',
+              sourceTitle: 'Sahih Muslim 963a — Sunnah.com',
+              sourceUrl: 'https://sunnah.com/muslim:963a',
+              note: 'Aurat mayyit ke liye Arabic dua mein munasib feminine pronouns istemal kiye jate hain. '
+                  'Agar pronouns yaad na hon to pehli plural dua parh sakte hain.',
+            ),
+            const SizedBox(height: 12),
+            const _StepCard(
+              number: '3',
+              title: 'Agar mayyit bachcha ho — ladka',
+              body: 'Nabaligh bachche ke janaze mein Hanafi fiqh ki kutub mein yeh dua bhi bayan hui hai. '
+                  'Yeh fiqhi riwayat hai; isay Nabi ﷺ ki taraf direct sahih hadith keh kar mansoob na karein:',
+              arabic: 'اللَّهُمَّ اجْعَلْهُ لَنَا فَرَطًا وَاجْعَلْهُ لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهُ لَنَا شَافِعًا وَمُشَفَّعًا',
+              transliteration: 'Allahummaj‘alhu lana faratan, waj‘alhu lana ajran wa dhukhran, '
+                  'waj‘alhu lana shafi‘an wa mushaffa‘an.',
+              urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والا، اجر اور ذخیرہ بنا، '
+                  'اور اسے ہمارے حق میں سفارش کرنے والا بنا جس کی سفارش قبول ہو۔',
+              english: 'O Allah, make him a forerunner for us, a reward and a stored treasure, '
+                  'and make him an intercessor for us whose intercession is accepted.',
+              sourceTitle: 'Hanafi child-Janazah dua and its source discussion',
+              sourceUrl: 'https://islamqa.org/hanafi/islamicportal/118111/',
+            ),
+            const SizedBox(height: 12),
+            const _StepCard(
+              number: '3',
+              title: 'Agar mayyit bachchi ho — larki',
+              body: 'Larki ke liye Arabic mein feminine pronouns istemal karein:',
+              arabic: 'اللَّهُمَّ اجْعَلْهَا لَنَا فَرَطًا وَاجْعَلْهَا لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهَا لَنَا شَافِعَةً وَمُشَفَّعَةً',
+              transliteration: 'Allahummaj‘alha lana faratan, waj‘alha lana ajran wa dhukhran, '
+                  'waj‘alha lana shafi‘atan wa mushaffa‘atan.',
+              urdu: 'اے اللہ! اسے ہمارے لیے آگے پہنچ کر سامان کرنے والی، اجر اور ذخیرہ بنا، '
+                  'اور اسے ہمارے حق میں سفارش کرنے والی بنا جس کی سفارش قبول ہو۔',
+              english: 'O Allah, make her a forerunner for us, a reward and a stored treasure, '
+                  'and make her an intercessor for us whose intercession is accepted.',
+              sourceTitle: 'Hanafi child-Janazah dua and its source discussion',
+              sourceUrl: 'https://islamqa.org/hanafi/islamicportal/118111/',
+              note: 'Hanafi sources mention wording variants. This is the commonly taught feminine form.',
             ),
             const SizedBox(height: 12),
             const _StepCard(
@@ -63,16 +155,16 @@ class JanazaPage extends StatelessWidget {
             const _InfoCard(
               title: 'Zaroori baatein',
               body: '• Namaz-e-Janaza mein ruku aur sajda nahi hota.\n'
+                  '• Hanafi tareeqe mein haath sirf pehli takbeer par uthaye jate hain.\n'
                   '• Imam aur muqtadi khamoshi aur adab ka khayal rakhein.\n'
-                  '• Bachche ke janaze ki dua baligh mayyit se mukhtalif hoti hai.\n'
-                  '• Mayyit mard ho ya aurat, imam ke kharay hone ki jagah ke bare mein '
-                  'fiqhi tafseel milti hai; apni masjid ke imam se seekhein.',
+                  '• Bachche ke janaze ki dua baligh mayyit se mukhtalif hoti hai; is page par bachche ki dua abhi shamil nahi.\n'
+                  '• Mayyit mard ho ya aurat, imam ke kharay hone ki jagah aur kuch tafseelat fiqhi masail hain; '
+                  'apni masjid ke imam se seekhein.',
             ),
             const SizedBox(height: 10),
             Text(
-              'Taleemi note: Yeh aam Hanafi rehnumai hai. Janaze ke ahkam mein '
-              'maslakon ke darmiyan kuch jaiz ikhtilaf ho sakta hai. Amali adaigi '
-              'ke liye apne ilaqe ke mustanad imam/alim se tasdeeq karein.',
+              'Taleemi note: Yeh aam Hanafi rehnumai hai. Janaze ke ahkam mein maslakon ke darmiyan '
+              'kuch jaiz ikhtilaf ho sakta hai. Amali adaigi ke liye apne ilaqe ke mustanad imam/alim se tasdeeq karein.',
               style: TextStyle(color: _janazaCream.withOpacity(.65), fontSize: 12, height: 1.5),
             ),
           ],
@@ -106,7 +198,11 @@ class _StepCard extends StatelessWidget {
   final String title;
   final String body;
   final String? arabic;
-  final String? translation;
+  final String? transliteration;
+  final String? urdu;
+  final String? english;
+  final String? sourceTitle;
+  final String? sourceUrl;
   final String? note;
 
   const _StepCard({
@@ -114,7 +210,11 @@ class _StepCard extends StatelessWidget {
     required this.title,
     required this.body,
     this.arabic,
-    this.translation,
+    this.transliteration,
+    this.urdu,
+    this.english,
+    this.sourceTitle,
+    this.sourceUrl,
     this.note,
   });
 
@@ -146,13 +246,40 @@ class _StepCard extends StatelessWidget {
                   style: const TextStyle(color: _janazaCream, fontSize: 20, height: 1.9)),
             ),
           ],
-          if (translation != null) ...[
-            const SizedBox(height: 8),
-            Text(translation!, style: TextStyle(color: _janazaCream.withOpacity(.75), height: 1.5)),
+          if (transliteration != null) ...[
+            const SizedBox(height: 10),
+            const Text('Roman transliteration', style: TextStyle(color: _janazaGold, fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(transliteration!, style: const TextStyle(color: _janazaCream, height: 1.5)),
+          ],
+          if (urdu != null) ...[
+            const SizedBox(height: 10),
+            const Text('اردو ترجمہ', style: TextStyle(color: _janazaGold, fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(urdu!, textDirection: TextDirection.rtl,
+                style: const TextStyle(color: _janazaCream, height: 1.7)),
+          ],
+          if (english != null) ...[
+            const SizedBox(height: 10),
+            const Text('English meaning', style: TextStyle(color: _janazaGold, fontWeight: FontWeight.bold, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text(english!, style: const TextStyle(color: _janazaCream, height: 1.5)),
+          ],
+          if (sourceTitle != null && sourceUrl != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse(sourceUrl!), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new, size: 15),
+                label: Text(sourceTitle!),
+                style: TextButton.styleFrom(foregroundColor: _janazaGold, padding: EdgeInsets.zero),
+              ),
+            ),
           ],
           if (note != null) ...[
-            const SizedBox(height: 10),
-            Text(note!, style: const TextStyle(color: _janazaGold, height: 1.5)),
+            const SizedBox(height: 8),
+            Text(note!, style: const TextStyle(color: _janazaGold, height: 1.5, fontSize: 12)),
           ],
         ]),
       );
