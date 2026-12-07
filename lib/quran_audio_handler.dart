@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// Shared Quran playback engine. The service owns the player so recitation
-/// can continue after the reader closes or the app is backgrounded.
+/// Shared Quran playback engine for continuous, background recitation.
 late QuranAudioHandler quranAudioHandler;
 
 Future<void> initializeQuranAudio() async {
@@ -11,15 +12,16 @@ Future<void> initializeQuranAudio() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.example.deen.quran',
       androidNotificationChannelName: 'Quran recitation',
-      // Keep the media service alive while paused so background resume is safe.
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
     ),
   );
 }
 
-class QuranAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
+class QuranAudioHandler extends BaseAudioHandler
+    with QueueHandler, SeekHandler {
   final AudioPlayer _player = AudioPlayer();
+  List<MediaItem> _items = [];
 
   QuranAudioHandler() {
     _player.playbackEventStream.listen(
@@ -30,23 +32,31 @@ class QuranAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
         ));
       },
     );
+    _player.currentIndexStream.listen((index) {
+      if (index != null && index >= 0 && index < _items.length) {
+        mediaItem.add(_items[index]);
+      }
+    });
   }
 
-  Future<void> playAyah({
-    required int globalNumber,
-    required String surahName,
-    required int ayahNumber,
-    required Uri uri,
+  /// Starts at the selected ayah and queues every remaining ayah in this
+  /// Surah. just_audio advances automatically when each track completes.
+  Future<void> playSurahFromAyah({
+    required List<MediaItem> items,
+    required List<Uri> uris,
+    required int startIndex,
   }) async {
-    final item = MediaItem(
-      id: globalNumber.toString(),
-      title: '$surahName • Ayah $ayahNumber',
-      album: 'Al-Quran Majeed',
-      artist: 'Mishary Rashid Alafasy',
+    if (items.isEmpty || items.length != uris.length) return;
+    if (startIndex < 0 || startIndex >= items.length) return;
+
+    _items = List<MediaItem>.unmodifiable(items);
+    queue.add(_items);
+    mediaItem.add(_items[startIndex]);
+
+    await _player.setAudioSources(
+      uris.map((uri) => AudioSource.uri(uri)).toList(),
+      initialIndex: startIndex,
     );
-    mediaItem.add(item);
-    queue.add([item]);
-    await _player.setAudioSource(AudioSource.uri(uri));
     await play();
   }
 
@@ -60,16 +70,19 @@ class QuranAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     };
     playbackState.add(PlaybackState(
       controls: [
+        MediaControl.skipToPrevious,
         if (_player.playing) MediaControl.pause else MediaControl.play,
+        MediaControl.skipToNext,
         MediaControl.stop,
       ],
-      androidCompactActionIndices: const [0, 1],
+      androidCompactActionIndices: const [0, 1, 2],
       systemActions: const {MediaAction.seek},
       processingState: processingState,
       playing: _player.playing,
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
+      queueIndex: _player.currentIndex,
     ));
   }
 
@@ -83,6 +96,27 @@ class QuranAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   Future<void> seek(Duration position) => _player.seek(position);
 
   @override
+  Future<void> skipToNext() async {
+    final index = _player.currentIndex;
+    if (index != null && index < _items.length - 1) {
+      await _player.seekToNext();
+      await _player.play();
+    }
+  }
+
+  @override
+  Future<void> skipToPrevious() async {
+    final index = _player.currentIndex;
+    if (index != null && index > 0) {
+      await _player.seekToPrevious();
+      await _player.play();
+    } else {
+      await _player.seek(Duration.zero);
+      await _player.play();
+    }
+  }
+
+  @override
   Future<void> stop() async {
     await _player.stop();
     await super.stop();
@@ -90,6 +124,10 @@ class QuranAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   @override
   Future<void> onTaskRemoved() async {
-    // Leave the foreground media session running during recitation.
+    // Keep the media session available while recitation is active.
   }
+
+  @override
+  Future<void> onNotificationDeleted() => stop();
+
 }
