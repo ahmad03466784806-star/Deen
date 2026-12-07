@@ -4,8 +4,29 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#D4AF65" android:pathData="M54,17 A29,29 0,1 0,83 46 A23,23 0,1 1,54 17 Z"/>
-    <path android:fillColor="#D4AF65" android:pathData="M79,17 L83,27 L94,28 L86,35 L88,46 L79,40 L70,46 L72,35 L64,28 L75,27 Z"/>
-    <path android:fillColor="#D4AF65" android:pathData="M25,76 L29,84 L38,85 L31,91 L33,100 L25,95 L17,100 L19,91 L12,85 L21,84 Z"/>
-    <path android:fillColor="#D4AF65" android:pathData="M53,69 L57,77 L66,78 L59,84 L61,93 L53,88 L45,93 L47,84 L40,78 L49,77 Z"/>
+    <!-- Gold crescent and star -->
+    <path
+        android:fillColor="#D9B66F"
+        android:pathData="M54,13 C39,13 27,25 27,40 C27,55 39,67 54,67 C45,62 40,53 40,43 C40,29 46,19 54,13 Z"/>
+    <path
+        android:fillColor="#D9B66F"
+        android:pathData="M76,19 L80,28 L90,29 L83,36 L85,46 L76,41 L67,46 L69,36 L62,29 L72,28 Z"/>
+    <!-- Open Quran: two balanced pages and central spine -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D9B66F"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M17,61 C29,55 42,57 53,65 L53,91 C42,83 29,81 17,87 Z"/>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D9B66F"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M91,61 C79,55 66,57 55,65 L55,91 C66,83 79,81 91,87 Z"/>
+    <path
+        android:fillColor="#D9B66F"
+        android:pathData="M53,64 L55,64 L55,92 L53,92 Z"/>
 </vector>
