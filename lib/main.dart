@@ -872,7 +872,7 @@ class _FilesPageState extends State<FilesPage> {
 
   Future<Uint8List> _encryptBackup(List<int> plainBytes, String password) async {
     const iterations = 210000;
-    final salt = Cryptography.instance.newNonce();
+    final salt = Cryptography.instance.newNonce(length: 16);
     final algorithm = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: iterations,
@@ -882,7 +882,7 @@ class _FilesPageState extends State<FilesPage> {
       secretKey: SecretKey(utf8.encode(password)),
       nonce: salt,
     );
-    final nonce = Cryptography.instance.newNonce();
+    final nonce = Cryptography.instance.newNonce(length: 12);
     final box = await AesGcm.with256bits().encrypt(
       plainBytes,
       secretKey: key,
