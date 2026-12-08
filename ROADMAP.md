@@ -69,7 +69,7 @@ This document distinguishes features that are present in the code from features 
 - Firebase Hosting is configured for the web build.
 - Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
 - Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
-- GitHub automatic Hosting deployment still needs the repository Actions secret named `FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB`.
+- GitHub Actions verification for commit `d1898fa` completed successfully: dependency install, analysis, tests and Web release build passed. The Firebase Hosting deploy step was skipped because the repository Actions secret `FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB` is not available to that workflow; manual Firebase CLI deployment remains available.
 - GitHub Actions currently runs dependency resolution, analysis, tests and Web release build. Firebase deployment is skipped until that secret exists.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
