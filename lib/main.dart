@@ -148,14 +148,17 @@ class DeenCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
-  const DeenCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap});
+  final bool transparent;
+  const DeenCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.transparent = false});
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white.withOpacity(.065),
+      color: transparent ? Colors.transparent : Colors.white.withOpacity(.065),
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: gold.withOpacity(.18)),
-      boxShadow: [BoxShadow(color: Colors.black.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
+      border: Border.all(color: gold.withOpacity(transparent ? .28 : .18)),
+      boxShadow: transparent
+          ? const []
+          : [BoxShadow(color: Colors.black.withOpacity(.12), blurRadius: 16, offset: const Offset(0, 7))],
     ),
     child: Material(color: Colors.transparent, child: InkWell(
       borderRadius: BorderRadius.circular(22), onTap: onTap,
@@ -243,6 +246,7 @@ class HomePage extends StatelessWidget {
                   final prayerService = PrayerTimesService.instance;
                   final times = prayerService.timings;
                   return DeenCard(
+                    transparent: true,
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                     child: Column(children: [
                       PrayerRow('Fajr', times?['Fajr']?.toString() ?? '—:—', Icons.nights_stay_outlined),
@@ -301,6 +305,7 @@ class HomePage extends StatelessWidget {
               }),
               const SizedBox(height: 20),
               DeenCard(
+                transparent: true,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JanazaPage())),
                 child: Row(children: [
                   const Icon(Icons.menu_book_outlined, color: gold, size: 30),
@@ -333,6 +338,7 @@ class _HomeActionTile extends StatelessWidget {
   const _HomeActionTile({required this.action});
   @override
   Widget build(BuildContext context) => DeenCard(
+    transparent: true,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
     onTap: action.onTap,
     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
