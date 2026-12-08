@@ -30,16 +30,13 @@ firebase deploy --only hosting
 
 The GitHub Actions workflow builds the web app and deploys to Firebase Hosting
 when changes reach `main`. It requires the repository secret described above.
+The Firestore and Storage rules are included in this repository; deploy them only
+after enabling those Firebase products and reviewing the rules for the final schema.
 
 ## What is not connected yet
 
 Hosting deployment is separate from app backend integration. Firebase
-Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging, and security
-rules have not been activated in Dart code. Before enabling those services,
-register the Android and Web apps in Firebase, run FlutterFire configuration
-for the exact app IDs, add the generated `firebase_options.dart` securely
-as normal non-secret client configuration, and design/test Firestore and
-Storage security rules. Never use permissive production rules.
+Authentication, Cloud Firestore and Cloud Storage are not yet initialized in Dart. Register both Android and Web apps in Firebase Console, enable Email/Password Authentication, create the Firestore database, and set up the Storage bucket. Then run `dart pub global activate flutterfire_cli` and `flutterfire configure --project=deen-app-5baeb` from the project root. Keep the generated `lib/firebase_options.dart` in the app repository (it contains public client configuration, not service-account secrets). Review and deploy the included `firestore.rules` and `storage.rules`. Never use permissive production rules.
 
 ## Local build checks
 
