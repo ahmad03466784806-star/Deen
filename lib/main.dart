@@ -13,6 +13,7 @@ import 'prayer_times_service.dart';
 import 'prayer_alarm_service.dart';
 import 'home_clock_card.dart';
 import 'personal_alarms_page.dart';
+import 'personal_alarm_service.dart';
 import 'app_navigation.dart';
 import 'kalimaat_page.dart';
 import 'quran_page.dart';
