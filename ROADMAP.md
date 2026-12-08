@@ -49,7 +49,7 @@ This document distinguishes features that are present in the code from features 
 | Image preview | Implemented | In-app image preview. |
 | PDF preview | Implemented | In-app PDF viewer merged. |
 | Storage limits | Improved | Removed the old 350 KB per-file and 1 MB total caps; current per-file guard is 100 MB. Actual available device/browser storage quota still applies. |
-| Manual export and restore | Implemented in code | Versioned JSON backup includes files and folders; legacy backup format remains supported. Restore validates each file (up to 100 MB) and replaces the current library only after confirmation. Backup is plain JSON and is not encrypted; keep it private. |
+| Manual export and restore | Implemented in code | Versioned JSON backup includes files and folders; legacy backup format remains supported. Restore validates each file (up to 100 MB), stages all imported files in encrypted storage, and only deletes the previous library after every new file is written successfully. Backup is plain JSON and is not encrypted; keep it private. |
 | Encrypted file storage | Implemented in code; migration validation pending | Hive AES-256 encryption with a random key stored through platform secure storage. Existing unencrypted Hive v2 entries are migrated into the encrypted v3 box; verify on Android and web before relying on it for sensitive documents. |
 | Document scanning | Pending | Camera scan/crop/export flow not connected. |
 | Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
