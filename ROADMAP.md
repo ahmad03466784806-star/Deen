@@ -51,7 +51,7 @@ This document distinguishes features that are present in the code from features 
 | Storage limits | Improved | Removed the old 350 KB per-file and 1 MB total caps; current per-file guard is 100 MB. Actual available device/browser storage quota still applies. |
 | Manual export and restore | Implemented in code | Password-protected JSON backup uses PBKDF2-HMAC-SHA256 and AES-256-GCM. Restore validates each file (up to 100 MB), stages imported files before replacing the library, and still accepts legacy unencrypted v1 backups. Passwords cannot be recovered. Physical Android and web restore tests remain. |
 | Encrypted file storage | Implemented in code; migration validation pending | Hive AES-256 encryption with a random key stored through platform secure storage. Existing unencrypted Hive v2 entries are migrated into the encrypted v3 box; verify on Android and web before relying on it for sensitive documents. |
-| Document scanning | Multi-page PDF implemented in code | Capture up to 30 camera pages into one A4 PDF saved in encrypted local storage; automatic edge detection and perspective crop are not included. Physical camera-permission testing remains. |
+| Document scanning | Multi-page PDF with manual crop implemented in code | Capture up to 30 camera pages, manually adjust the crop box and rotate/position pages, then save one A4 PDF in encrypted local storage. Automatic edge detection (auto-detect page corners) is not included. Android camera/crop UI and web camera/crop flow still need physical browser/device testing. |
 | Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
 
 ## Islamic Community
@@ -77,7 +77,7 @@ This document distinguishes features that are present in the code from features 
 
 1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
 2. Test prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets and Quran background playback on the target Android phone.
-3. Validate encrypted Hive storage, multi-page scanning and encrypted backup restore with large files on Android and web.
+3. Validate encrypted Hive storage, multi-page crop scanning and encrypted backup restore with large files on Android and web.
 4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
 5. Build the Community backend and moderation controls.
 6. Confirm licensed hadith data/translation editions before embedding complete Bukhari and Muslim.
