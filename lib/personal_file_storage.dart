@@ -119,6 +119,8 @@ class PersonalFileStorage {
     final existingIds = _box.keys.map((key) => key.toString()).toSet();
     final stagedIds = <String>[];
 
+    // Stage every incoming file first. If staging fails, remove only the
+    // staged copies and leave the previous library untouched.
     try {
       for (final file in files) {
         final id = file['id'] as String;
@@ -130,11 +132,6 @@ class PersonalFileStorage {
         await putFile(id, metadata, bytes);
         stagedIds.add(id);
       }
-
-      // Commit only after every incoming document has been safely stored.
-      for (final oldId in existingIds) {
-        await _box.delete(oldId);
-      }
       await _box.flush();
     } catch (_) {
       for (final id in stagedIds) {
@@ -143,6 +140,13 @@ class PersonalFileStorage {
       await _box.flush();
       rethrow;
     }
+
+    // All new records are durable. If cleanup is interrupted, the new library
+    // remains complete and any old leftovers can be cleaned up on a later run.
+    for (final oldId in existingIds) {
+      await _box.delete(oldId);
+    }
+    await _box.flush();
   }
 
   static Future<void> deleteFile(String id) => _box.delete(id);
