@@ -175,7 +175,7 @@ class HomePage extends StatelessWidget {
     child: CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Row(
@@ -228,41 +228,9 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 9),
               const HomeClockCard(),
-              const SizedBox(height: 10),
-              DeenCard(
-                transparent: true,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => const TasbihPage(),
-                )),
-                child: Row(children: [
-                  Container(
-                    width: 42, height: 42,
-                    decoration: BoxDecoration(
-                      color: gold.withOpacity(.12),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: gold.withOpacity(.35)),
-                    ),
-                    child: const Icon(Icons.touch_app_rounded, color: gold, size: 25),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Digital Tasbih', style: TextStyle(
-                        color: cream, fontWeight: FontWeight.w800, fontSize: 15,
-                      )),
-                      SizedBox(height: 3),
-                      Text('Tap here to start your Zikr', style: TextStyle(
-                        color: cream, fontSize: 11,
-                      )),
-                    ],
-                  )),
-                  const Icon(Icons.arrow_forward_ios_rounded, color: gold, size: 16),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              const SizedBox(height: 16),
+              const SizedBox(height: 5),
+              const HomeTasbihWidget(),
+              const SizedBox(height: 5),
               Row(children: [
                 const Expanded(child: SectionTitle('Prayer times')),
                 TextButton.icon(
@@ -310,10 +278,10 @@ class HomePage extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 5),
               const SectionTitle('Worship & learning'),
               LayoutBuilder(builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 900 ? 3 : 2;
+                final columns = constraints.maxWidth >= 900 ? 4 : (constraints.maxWidth >= 330 ? 3 : 2);
                 final items = <_HomeAction>[
                   _HomeAction('Quran', Icons.menu_book_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranPage()))),
                   _HomeAction('Bukhari Shareef & Sahih Muslim', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeenKhazanaPage()))),
@@ -329,8 +297,8 @@ class HomePage extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: items.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns, crossAxisSpacing: 11, mainAxisSpacing: 11,
-                    mainAxisExtent: 142,
+                    crossAxisCount: columns, crossAxisSpacing: 7, mainAxisSpacing: 7,
+                    mainAxisExtent: 104,
                   ),
                   itemBuilder: (context, index) => _HomeActionTile(action: items[index]),
                 );
@@ -358,6 +326,105 @@ class HomePage extends StatelessWidget {
   );
 }
 
+class HomeTasbihWidget extends StatefulWidget {
+  const HomeTasbihWidget({super.key});
+  @override
+  State<HomeTasbihWidget> createState() => _HomeTasbihWidgetState();
+}
+
+class _HomeTasbihWidgetState extends State<HomeTasbihWidget> {
+  int count = 0;
+  int target = 33;
+  int dailyCount = 0;
+  String zikr = 'SubhanAllah';
+  bool ready = false;
+
+  String get todayKey {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final savedDate = prefs.getString('tasbih_daily_date') ?? todayKey;
+    setState(() {
+      count = prefs.getInt('tasbih_count') ?? 0;
+      target = prefs.getInt('tasbih_target') ?? 33;
+      dailyCount = savedDate == todayKey ? (prefs.getInt('tasbih_daily_count') ?? 0) : 0;
+      zikr = prefs.getString('tasbih_zikr') ?? 'SubhanAllah';
+      ready = true;
+    });
+  }
+
+  Future<void> _tap() async {
+    setState(() { count++; dailyCount++; });
+    HapticFeedback.selectionClick();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tasbih_count', count);
+    await prefs.setInt('tasbih_daily_count', dailyCount);
+    await prefs.setString('tasbih_daily_date', todayKey);
+    if (count == target && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Alhamdulillah! $target zikr complete.')),
+      );
+    }
+  }
+
+  Future<void> _reset() async {
+    setState(() => count = 0);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tasbih_count', 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => DeenCard(
+    transparent: true,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    child: Row(children: [
+      const Icon(Icons.touch_app_rounded, color: gold, size: 23),
+      const SizedBox(width: 8),
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Digital Tasbih', style: TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.bold)),
+          Text(ready ? '$zikr  •  Today: $dailyCount' : 'Loading…',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: cream.withOpacity(.65), fontSize: 10)),
+        ],
+      )),
+      Text(ready ? '$count/$target' : '—',
+        style: const TextStyle(color: gold, fontSize: 16, fontWeight: FontWeight.bold)),
+      const SizedBox(width: 7),
+      SizedBox(
+        width: 42, height: 42,
+        child: FilledButton(
+          onPressed: ready ? _tap : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: emerald, foregroundColor: gold,
+            padding: EdgeInsets.zero, shape: const CircleBorder(),
+            side: const BorderSide(color: gold, width: 1.5),
+          ),
+          child: const Icon(Icons.add, size: 23),
+        ),
+      ),
+      IconButton(
+        tooltip: 'Reset count',
+        visualDensity: VisualDensity.compact,
+        onPressed: ready ? _reset : null,
+        icon: const Icon(Icons.refresh, color: cream, size: 18),
+      ),
+    ]),
+  );
+}
+
 class _HomeAction {
   final String title;
   final IconData icon;
@@ -371,14 +438,14 @@ class _HomeActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DeenCard(
     transparent: true,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
     onTap: action.onTap,
     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(action.icon, color: gold, size: 36),
-      const SizedBox(height: 12),
+      Icon(action.icon, color: gold, size: 27),
+      const SizedBox(height: 5),
       Text(action.title, textAlign: TextAlign.center,
         maxLines: 2, overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.w700)),
+        style: const TextStyle(color: cream, fontSize: 11, fontWeight: FontWeight.w700)),
     ]),
   );
 }
