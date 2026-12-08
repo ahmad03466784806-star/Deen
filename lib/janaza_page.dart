@@ -158,7 +158,7 @@ class JanazaPage extends StatelessWidget {
               body: '• Namaz-e-Janaza mein ruku aur sajda nahi hota.\n'
                   '• Hanafi tareeqe mein haath sirf pehli takbeer par uthaye jate hain.\n'
                   '• Imam aur muqtadi khamoshi aur adab ka khayal rakhein.\n'
-                  '• Bachche ke janaze ki dua baligh mayyit se mukhtalif hoti hai; is page par bachche ki dua abhi shamil nahi.\n'
+                  '• Bachche ke janaze ki dua baligh mayyit se mukhtalif hoti hai; neeche ladke aur larki ke liye Hanafi fiqhi wording alag di gayi hai.\n'
                   '• Mayyit mard ho ya aurat, imam ke kharay hone ki jagah aur kuch tafseelat fiqhi masail hain; '
                   'apni masjid ke imam se seekhein.',
             ),
