@@ -228,6 +228,39 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 9),
               const HomeClockCard(),
+              const SizedBox(height: 10),
+              DeenCard(
+                transparent: true,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => const TasbihPage(),
+                )),
+                child: Row(children: [
+                  Container(
+                    width: 42, height: 42,
+                    decoration: BoxDecoration(
+                      color: gold.withOpacity(.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: gold.withOpacity(.35)),
+                    ),
+                    child: const Icon(Icons.touch_app_rounded, color: gold, size: 25),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Digital Tasbih', style: TextStyle(
+                        color: cream, fontWeight: FontWeight.w800, fontSize: 15,
+                      )),
+                      SizedBox(height: 3),
+                      Text('Tap here to start your Zikr', style: TextStyle(
+                        color: cream, fontSize: 11,
+                      )),
+                    ],
+                  )),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: gold, size: 16),
+                ]),
+              ),
               const SizedBox(height: 12),
               const SizedBox(height: 16),
               Row(children: [
@@ -287,7 +320,6 @@ class HomePage extends StatelessWidget {
                   _HomeAction('6 Kalimas + Ayatul Kursi + Darood', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalimaatPage()))),
                   _HomeAction('Duas', Icons.volunteer_activism_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DuasPage()))),
                   _HomeAction('Janaza', Icons.mosque_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JanazaPage()))),
-                  _HomeAction('Tasbih', Icons.touch_app_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage()))),
                   _HomeAction('Qibla', Icons.explore_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaPage()))),
                   _HomeAction('Zakat', Icons.account_balance_wallet_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ZakatPage()))),
                   _HomeAction('Calendar', Icons.calendar_month_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IslamicCalendarPage()))),
