@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'quran_audio_handler.dart';
 import 'pdf_preview_page.dart';
@@ -809,16 +811,132 @@ class _FilesPageState extends State<FilesPage> {
     await prefs.setStringList('deen_personal_folders_v1', _folders.toList());
   }
 
+  Future<String?> _requestBackupPassword({required bool confirm}) async {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+    String? errorText;
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+        backgroundColor: deep2,
+        title: Text(confirm ? 'Protect backup' : 'Unlock backup'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text(
+            'Use at least 8 characters. This password cannot be recovered by DEEN. Keep it safe.',
+            style: TextStyle(color: cream),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: passwordController,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Backup password'),
+          ),
+          if (confirm) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: confirmController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Confirm password'),
+            ),
+          ],
+          if (errorText != null) ...[
+            const SizedBox(height: 8),
+            Text(errorText!, style: const TextStyle(color: Colors.redAccent)),
+          ],
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final password = passwordController.text;
+              if (password.length < 8) {
+                refresh(() => errorText = 'Password must be at least 8 characters.');
+                return;
+              }
+              if (confirm && password != confirmController.text) {
+                refresh(() => errorText = 'Passwords do not match.');
+                return;
+              }
+              Navigator.pop(ctx, password);
+            },
+            child: Text(confirm ? 'Encrypt backup' : 'Unlock'),
+          ),
+        ],
+      )),
+    );
+    passwordController.dispose();
+    confirmController.dispose();
+    return result;
+  }
+
+  Future<Uint8List> _encryptBackup(List<int> plainBytes, String password) async {
+    const iterations = 210000;
+    final salt = Cryptography.instance.newNonce();
+    final algorithm = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: 256,
+    );
+    final key = await algorithm.deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+    final nonce = Cryptography.instance.newNonce();
+    final box = await AesGcm.with256bits().encrypt(
+      plainBytes,
+      secretKey: key,
+      nonce: nonce,
+    );
+    final envelope = <String, dynamic>{
+      'app': 'DEEN',
+      'schemaVersion': 2,
+      'cipher': 'AES-256-GCM',
+      'kdf': 'PBKDF2-HMAC-SHA256',
+      'iterations': iterations,
+      'salt': base64Encode(salt),
+      'nonce': base64Encode(nonce),
+      'ciphertext': base64Encode(box.cipherText),
+      'mac': base64Encode(box.mac.bytes),
+    };
+    return Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(envelope)));
+  }
+
+  Future<Uint8List> _decryptBackup(Map<String, dynamic> envelope, String password) async {
+    if (envelope['cipher'] != 'AES-256-GCM' ||
+        envelope['kdf'] != 'PBKDF2-HMAC-SHA256' ||
+        envelope['iterations'] != 210000) {
+      throw const FormatException('Unsupported encrypted backup format.');
+    }
+    final salt = base64Decode(envelope['salt'] as String);
+    final nonce = base64Decode(envelope['nonce'] as String);
+    final ciphertext = base64Decode(envelope['ciphertext'] as String);
+    final mac = base64Decode(envelope['mac'] as String);
+    if (salt.length != 16 || nonce.length != 12 || mac.length != 16 ||
+        ciphertext.isEmpty || ciphertext.length > 250 * 1024 * 1024) {
+      throw const FormatException('Encrypted backup is damaged or too large.');
+    }
+    final key = await Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: 210000,
+      bits: 256,
+    ).deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: salt);
+    final clearBytes = await AesGcm.with256bits().decrypt(
+      SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+      secretKey: key,
+    );
+    return Uint8List.fromList(clearBytes);
+  }
+
   Future<void> _exportBackup() async {
     try {
+      final password = await _requestBackupPassword(confirm: true);
+      if (password == null || !mounted) return;
       final backupFiles = <Map<String, dynamic>>[];
       for (final file in _files) {
         final bytes = PersonalFileStorage.readBytes(file['id'] as String);
         if (bytes == null) continue;
-        backupFiles.add({
-          ...file,
-          'data': base64Encode(bytes),
-        });
+        backupFiles.add({...file, 'data': base64Encode(bytes)});
       }
       final payload = <String, dynamic>{
         'app': 'DEEN',
@@ -827,10 +945,11 @@ class _FilesPageState extends State<FilesPage> {
         'folders': _folders.toList(),
         'files': backupFiles,
       };
-      final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(payload));
+      final plainBytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(payload));
+      final encryptedBytes = await _encryptBackup(plainBytes, password);
       await SharePlus.instance.share(ShareParams(
-        text: 'DEEN Personal Files backup. Keep this JSON file in a safe place. It is not encrypted.',
-        files: [XFile.fromData(bytes, name: 'deen_personal_files_backup.json', mimeType: 'application/json')],
+        text: 'DEEN password-protected Personal Files backup. Keep your password safe; it cannot be recovered.',
+        files: [XFile.fromData(encryptedBytes, name: 'deen_personal_files_backup.json', mimeType: 'application/json')],
       ));
     } catch (error) {
       if (mounted) {
@@ -853,7 +972,19 @@ class _FilesPageState extends State<FilesPage> {
       if (bytes == null || bytes.isEmpty || bytes.length > 250 * 1024 * 1024) {
         throw const FormatException('Backup file is empty or too large.');
       }
-      final decoded = jsonDecode(utf8.decode(bytes));
+      final fileEnvelope = jsonDecode(utf8.decode(bytes));
+      if (fileEnvelope is! Map<String, dynamic> || fileEnvelope['app'] != 'DEEN') {
+        throw const FormatException('This is not a supported DEEN backup.');
+      }
+
+      dynamic decoded = fileEnvelope;
+      if (fileEnvelope['schemaVersion'] == 2) {
+        final password = await _requestBackupPassword(confirm: false);
+        if (password == null || !mounted) return;
+        final clearBytes = await _decryptBackup(fileEnvelope, password);
+        decoded = jsonDecode(utf8.decode(clearBytes));
+      }
+      // Version 1 remains supported for backups made by older DEEN versions.
       if (decoded is! Map<String, dynamic> ||
           decoded['app'] != 'DEEN' ||
           decoded['schemaVersion'] != 1 ||
@@ -929,12 +1060,8 @@ class _FilesPageState extends State<FilesPage> {
       }
       await PersonalFileStorage.replaceAllFiles(restoreRecords);
       setState(() {
-        _files
-          ..clear()
-          ..addAll(restoredMetadata);
-        _folders
-          ..clear()
-          ..addAll(folders);
+        _files..clear()..addAll(restoredMetadata);
+        _folders..clear()..addAll(folders);
         _selectedFolder = 'All';
       });
       await _save();
@@ -986,6 +1113,48 @@ class _FilesPageState extends State<FilesPage> {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('deen_personal_folders_v1', _folders.toList());
+  }
+
+  Future<void> _scanDocument() async {
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        imageQuality: 92,
+        maxWidth: 2400,
+        maxHeight: 3200,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty || bytes.length > _maxFileBytes) {
+        throw const FormatException('Scanned image is empty or larger than 100 MB.');
+      }
+      final now = DateTime.now();
+      final stamp = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}';
+      final name = 'DEEN_Scan_$stamp.jpg';
+      final id = now.microsecondsSinceEpoch.toString();
+      final metadata = <String, dynamic>{
+        'id': id,
+        'name': name,
+        'extension': 'jpg',
+        'size': bytes.length,
+        'folder': _selectedFolder == 'All' ? 'General' : _selectedFolder,
+      };
+      await PersonalFileStorage.putFile(id, metadata, bytes);
+      if (!mounted) return;
+      setState(() => _files.add(metadata));
+      await _save();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Document photo saved securely in Personal Files.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Document scan failed: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _pick() async {
@@ -1171,6 +1340,17 @@ class _FilesPageState extends State<FilesPage> {
               label: const Text('Restore backup'),
             )),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _loading ? null : _scanDocument,
+              icon: const Icon(Icons.document_scanner_outlined, color: gold),
+              label: const Text('Scan document with camera'),
+            ),
+          ),
         ),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: TextField(
           onChanged: (v) => setState(() => _query = v),
