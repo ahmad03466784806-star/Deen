@@ -813,7 +813,7 @@ class _FilesPageState extends State<FilesPage> {
         allowedExtensions: ['json'],
         withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
+      if (result == null || result.files.isEmpty || !mounted) return;
       final bytes = result.files.single.bytes;
       if (bytes == null || bytes.isEmpty || bytes.length > 2 * 1024 * 1024) {
         throw const FormatException('Backup file is empty or too large.');
@@ -846,8 +846,10 @@ class _FilesPageState extends State<FilesPage> {
         final data = file['data'];
         final extension = file['extension'];
         final folder = file['folder'];
-        if (name is! String || name.trim().isEmpty || data is! String ||
-            extension is! String || folder is! String) {
+        if (name is! String || name.trim().isEmpty || name.length > 255 ||
+            data is! String || extension is! String || extension.length > 12 ||
+            folder is! String || folder.trim().isEmpty || folder.length > 32 ||
+            folder.contains('/') || folder.contains(String.fromCharCode(92))) {
           throw const FormatException('Backup contains incomplete file information.');
         }
         final content = base64Decode(data);
