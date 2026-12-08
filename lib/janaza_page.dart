@@ -90,7 +90,7 @@ class JanazaPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const _StepCard(
-              number: '3',
+              number: '3A',
               title: 'Mayyit ke liye ek aur sahih dua',
               body: 'Sahih Muslim mein Nabi ﷺ se mayyit ke liye yeh lambi dua bhi manqool hai. '
                   'Yeh Arabic wording mard mayyit ke liye hai:',
@@ -116,7 +116,7 @@ class JanazaPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const _StepCard(
-              number: '3',
+              number: '3B',
               title: 'Agar mayyit bachcha ho — ladka',
               body: 'Nabaligh bachche ke janaze mein Hanafi fiqh ki kutub mein yeh dua bhi bayan hui hai. '
                   'Yeh fiqhi riwayat hai; isay Nabi ﷺ ki taraf direct sahih hadith keh kar mansoob na karein:',
@@ -132,7 +132,7 @@ class JanazaPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const _StepCard(
-              number: '3',
+              number: '3C',
               title: 'Agar mayyit bachchi ho — larki',
               body: 'Larki ke liye Arabic mein feminine pronouns istemal karein:',
               arabic: 'اللَّهُمَّ اجْعَلْهَا لَنَا فَرَطًا وَاجْعَلْهَا لَنَا أَجْرًا وَذُخْرًا وَاجْعَلْهَا لَنَا شَافِعَةً وَمُشَفَّعَةً',
