@@ -1255,7 +1255,7 @@ class _FilesPageState extends State<FilesPage> {
                 },
               )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-          child: Text('Local-only storage • Not encrypted or synced to cloud. Backups are plain JSON; keep them private. Limit: 350 KB per file and 1 MB total.',
+          child: Text('Files are encrypted on this device. Exported JSON backups are not encrypted; keep them private. Maximum 100 MB per file; actual device/browser storage quota applies.',
             textAlign: TextAlign.center, style: TextStyle(color: cream.withOpacity(.48), fontSize: 10))),
       ]),
     ));
@@ -1526,10 +1526,10 @@ class SettingsPage extends StatelessWidget {
         backgroundColor: deep2,
         title: const Text('Your data & privacy'),
         content: const Text(
-          'Personal Files are currently stored locally on this device using app preferences. '
-          'They are not yet encrypted or backed up to a DEEN cloud account. '
+          'Personal Files are stored locally in an encrypted Hive database. The encryption key is kept in platform secure storage. '
+          'They are not synced to a DEEN cloud account. Exported JSON backups are not encrypted and must be kept private. '
           'Community posts, likes and comments are also stored locally and are not shared with other users. '
-          'Avoid storing highly sensitive documents until encrypted storage and account-based backup are implemented.',
+          'Device-level access protection is still important; anyone with access to an unlocked device and app may view its files.',
           style: TextStyle(color: cream, height: 1.45),
         ),
         actions: [
