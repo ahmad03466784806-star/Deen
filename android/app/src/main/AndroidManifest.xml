@@ -11,8 +11,8 @@
     <application
         android:label="DEEN"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher">
+        android:icon="@drawable/deen_launcher_icon"
+        android:roundIcon="@drawable/deen_launcher_icon">
         <activity
             android:name=".MainActivity"
             android:exported="true"
