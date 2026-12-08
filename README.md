@@ -1,45 +1,49 @@
 # DEEN — Your Islamic Digital World
 
-DEEN is a Flutter app foundation with a premium dark emerald and gold Islamic
-visual theme.
+DEEN is a Flutter Islamic app with a premium dark emerald, teal and gold interface.
 
-## Current screens and interactions
+## Main areas
 
-- Home dashboard with prayer-time placeholders and quick access.
-- Digital Tasbih counter.
-- Qibla bearing calculator using GPS or manual coordinates (not a live magnetic compass).
-- Personal Files local library with file picking, image preview, sharing, rename and delete (small local-only files; no cloud backup).
-- Islamic Community local feed with device-persisted posts, likes and comments (no server-side accounts or shared feed yet).
-- More tools, Zakat estimate calculator, and step-by-step Janaza guide.
+- **Islamic Home:** digital clock, Tasbih, prayer-time dashboard and shortcuts to Islamic tools.
+- **Worship & learning:** Quran reader, six Kalimas, Ayatul Kursi, Durood, Duas, Janazah guide, Islamic calendar, Qibla bearing and Zakat estimate.
+- **Personal Files:** local document library with folders, search, image/PDF preview, rename, move, share and delete.
+- **Document scanner:** capture up to 30 pages, manually crop/rotate each page, and save the combined A4 PDF in the encrypted local library.
+- **Community:** local feed with posts, likes, comments and sharing.
 
-## Run locally
+## Privacy and storage
+
+- Personal Files are stored on the device in an encrypted Hive database; the encryption key is held in platform secure storage.
+- Exported Personal Files backups are password-protected using PBKDF2-HMAC-SHA256 key derivation and AES-256-GCM encryption. The password cannot be recovered.
+- Local Community posts, likes and comments are stored on the same device and are not visible to other users.
+- Browser storage quotas and device storage availability still apply. Do not rely on any local-only data as a cloud backup.
+
+## Current limitations
+
+- The Community is **not yet a shared social network**: Firebase Authentication, Firestore app integration, Cloud Storage uploads and moderation workflows remain to be connected.
+- Qibla currently calculates a direction from GPS/manual coordinates; it is not a live magnetic compass.
+- The scanner provides manual crop and rotation; automatic page-edge detection is not implemented. Android and browser camera/crop flows need device testing.
+- Prayer times and alarms are implemented in code but require physical Android testing for permissions, timezone, notifications, battery restrictions and launcher widgets.
+- Quran text, bookmarks, reading progress and audio features are implemented in code; background playback and offline behaviour still need physical-device validation.
+- Full in-app Arabic, Urdu and English editions of Sahih al-Bukhari and Sahih Muslim are not embedded. Verified editions and translation permissions must be confirmed before importing complete texts.
+- Some Islamic content collections need further source and pronunciation review. Check local mosque timings and consult qualified scholars for detailed rulings.
+- Zakat is an estimate only; nisab, lunar-year conditions and individual circumstances need qualified scholarly review.
+
+## Islamic guidance
+
+Educational content aims to follow Ahl-e-Sunnat wal-Jamaat guidance and the commonly followed Hanafi method in Pakistan where a fiqhi method is needed. Legitimate scholarly differences should be noted; verify detailed rulings with qualified scholars.
+
+## Development
+
+Flutter project. For local development:
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run
+flutter build web --release
 ```
 
-## Firebase Hosting
-
-The repository includes `firebase.json`, `.firebaserc`, and a GitHub Actions
-workflow for Firebase Hosting. Follow [FIREBASE_SETUP.md](FIREBASE_SETUP.md)
-and add the required GitHub Actions service-account secret before expecting
-automatic deployment.
-
-## Backend status
-
-Firebase Hosting deployment is scaffolded separately from Firebase app
-services. Firebase Authentication, Firestore, Storage, Messaging, prayer alarms, live magnetic Qibla compass, full offline Quran audio, and production community features still require configuration, implementation, security rules, and device testing. Do not treat demo/local interactions as cloud-backed features.
-
-Prayer times are retrieved from AlAdhan using the saved location or manually selected city. Confirm local mosque timings where needed. Zakat output is an estimate only and should be checked
-against current nisab and qualified scholarly guidance.
-
-Educational content aims to follow Ahl-e-Sunnat wal-Jamaat guidance and uses
-the commonly followed Hanafi method in Pakistan where a fiqhi method is needed.
-Legitimate differences should be noted; verify detailed rulings with qualified
-scholars.
+Firebase Hosting is configured separately. Manual deployment is performed by the project maintainer after verification. Android release signing and APK/AAB distribution are planned through Codemagic.
 
 ## Repository
 
