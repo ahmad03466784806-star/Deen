@@ -134,19 +134,16 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> {
   }
 
   Future<void> _saveCalculationSettings() async {
+    // This button belongs to the manual city form. Always honor the city
+    // entered here, even if GPS coordinates were saved during an earlier visit.
     await _service.saveCalculationSettings(newMethod: _method, newSchool: _school);
-    final prefs = await SharedPreferences.getInstance();
-    final latitude = prefs.getDouble('prayer_latitude');
-    final longitude = prefs.getDouble('prayer_longitude');
-    if (latitude != null && longitude != null) {
-      await _service.fetchByCoordinates(latitude, longitude);
-    } else {
-      await _service.fetchByCity(_city.text, _country.text);
-    }
+    await _service.fetchByCity(_city.text, _country.text);
     if (_enabled.isNotEmpty && _service.timings != null) {
       final count = await _alarms.scheduleEnabledPrayers(todayTimings: _service.timings!);
-      if (mounted) setState(() =>
-          _alarmMessage = 'Prayer times updated. ${count} reminders rescheduled.');
+      if (mounted) {
+        setState(() =>
+            _alarmMessage = 'Prayer times updated. ${count} reminders rescheduled.');
+      }
     }
   }
 
