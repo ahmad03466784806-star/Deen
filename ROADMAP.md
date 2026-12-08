@@ -44,13 +44,13 @@ This document distinguishes features that are present in the code from features 
 
 | Feature | Status | Notes |
 |---|---|---|
-| Add, search, rename, share and delete files | Implemented | Local/on-device storage. |
+| Add, search, rename, share and delete files | Implemented | Files are stored as binary data in Hive local storage (native local files; browser IndexedDB on web). |
 | Folders and move-between-folders | Implemented | Folder names are saved locally. |
 | Image preview | Implemented | In-app image preview. |
 | PDF preview | Implemented | In-app PDF viewer merged. |
-| Storage limits | Current limitation | 350 KB per file and 1 MB total; current SharedPreferences/base64 storage is not suitable for a large file library. |
-| Manual export and restore | Implemented in code | Versioned JSON backup includes files and folders; restore validates the format and size limits and replaces the current library only after confirmation. Backup is not encrypted and must be kept private. |
-| Encrypted file storage | Pending | Current local files are not encrypted. |
+| Storage limits | Improved | Removed the old 350 KB per-file and 1 MB total caps; current per-file guard is 100 MB. Actual available device/browser storage quota still applies. |
+| Manual export and restore | Implemented in code | Versioned JSON backup includes files and folders; legacy backup format remains supported. Restore validates each file (up to 100 MB) and replaces the current library only after confirmation. Backup is not encrypted and must be kept private. |
+| Encrypted file storage | Pending | Hive storage is local but not encrypted; add encryption and key management before storing sensitive documents. |
 | Document scanning | Pending | Camera scan/crop/export flow not connected. |
 | Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
 
@@ -77,7 +77,7 @@ This document distinguishes features that are present in the code from features 
 
 1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
 2. Test prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets and Quran background playback on the target Android phone.
-3. Replace the small SharedPreferences file store with a scalable file-system/web storage layer; then add encryption, scanning and cloud backup.
+3. Validate the new Hive native-file/browser-IndexedDB storage with large files on Android and web; then add encryption, scanning and cloud backup.
 4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
 5. Build the Community backend and moderation controls.
 6. Confirm licensed hadith data/translation editions before embedding complete Bukhari and Muslim.
