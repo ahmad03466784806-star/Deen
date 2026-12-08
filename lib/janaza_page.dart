@@ -308,13 +308,13 @@ class _JanazaStepMotionState extends State<_JanazaStepMotion>
 
   IconData get _icon {
     final title = widget.title.toLowerCase();
-    if (title.contains('pehli')) return Icons.back_hand_rounded;
-    if (title.contains('doosri')) return Icons.volunteer_activism_rounded;
+    if (title.contains('pehli')) return Icons.back_hand;
+    if (title.contains('doosri')) return Icons.volunteer_activism;
     if (title.contains('teesri') || title.contains('mayyit') || title.contains('bach')) {
-      return Icons.front_hand_rounded;
+      return Icons.front_hand;
     }
-    if (title.contains('chauthi')) return Icons.west_rounded;
-    return Icons.mosque_rounded;
+    if (title.contains('chauthi')) return Icons.west;
+    return Icons.mosque_outlined;
   }
 
   String get _caption {
