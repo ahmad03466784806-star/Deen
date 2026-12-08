@@ -1435,7 +1435,7 @@ class _FilesPageState extends State<FilesPage> {
             child: OutlinedButton.icon(
               onPressed: _loading ? null : _scanDocument,
               icon: const Icon(Icons.document_scanner_outlined, color: gold),
-              label: const Text('Scan multi-page PDF'),
+              label: const Text('Scan & crop multi-page PDF'),
             ),
           ),
         ),
