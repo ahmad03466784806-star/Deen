@@ -533,6 +533,22 @@ class _QiblaPageState extends State<QiblaPage> {
   String? _error;
   bool _locating = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreLastLocation();
+  }
+
+  Future<void> _restoreLastLocation() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lat = prefs.getDouble('qibla_last_latitude');
+    final lon = prefs.getDouble('qibla_last_longitude');
+    if (!mounted || lat == null || lon == null) return;
+    _latitude.text = lat.toStringAsFixed(6);
+    _longitude.text = lon.toStringAsFixed(6);
+    _calculate();
+  }
+
   Future<void> _useCurrentLocation() async {
     setState(() { _locating = true; _error = null; });
     try {
@@ -576,6 +592,10 @@ class _QiblaPageState extends State<QiblaPage> {
         math.sin(phi1) * math.cos(phi2) * math.cos(deltaLon);
     final degrees = (math.atan2(y, x) * 180 / math.pi + 360) % 360;
     setState(() { _bearing = degrees; _error = null; });
+    SharedPreferences.getInstance().then((prefs) async {
+      await prefs.setDouble('qibla_last_latitude', lat);
+      await prefs.setDouble('qibla_last_longitude', lon);
+    });
   }
 
   @override
