@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -1130,9 +1131,47 @@ class _FilesPageState extends State<FilesPage> {
           maxHeight: 3000,
         );
         if (image == null) break;
-        final bytes = await image.readAsBytes();
+        final cropped = await ImageCropper().cropImage(
+          sourcePath: image.path,
+          maxWidth: 2200,
+          maxHeight: 3000,
+          compressFormat: ImageCompressFormat.jpg,
+          compressQuality: 90,
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: 'Crop document page',
+              toolbarColor: const Color(0xFF062F2D),
+              toolbarWidgetColor: const Color(0xFFF4F0E6),
+              activeControlsWidgetColor: const Color(0xFFD9B66F),
+              dimmedLayerColor: const Color(0xCC062F2D),
+              cropFrameColor: const Color(0xFFD9B66F),
+              cropGridColor: const Color(0xFFD9B66F),
+              showCropGrid: true,
+              lockAspectRatio: false,
+              freeStyleCropEnabled: true,
+              aspectRatioPresets: [
+                CropAspectRatioPreset.original,
+                CropAspectRatioPreset.ratio4x3,
+                CropAspectRatioPreset.ratio3x4,
+                CropAspectRatioPreset.ratio16x9,
+              ],
+            ),
+            WebUiSettings(
+              context: context,
+              viewMode: 1,
+              dragMode: WebDragMode.move,
+              background: false,
+              guides: true,
+              center: true,
+              cropBoxMovable: true,
+              cropBoxResizable: true,
+            ),
+          ],
+        );
+        if (cropped == null) break;
+        final bytes = await cropped.readAsBytes();
         if (bytes.isEmpty || bytes.length > _maxFileBytes) {
-          throw const FormatException('Scanned page is empty or larger than 100 MB.');
+          throw const FormatException('Cropped page is empty or larger than 100 MB.');
         }
         scannedPages.add(bytes);
         if (!mounted) return;
