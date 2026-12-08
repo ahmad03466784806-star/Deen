@@ -248,7 +248,7 @@ class HomePage extends StatelessWidget {
                   final times = prayerService.timings;
                   return DeenCard(
                     transparent: true,
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                    padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
                     child: Column(children: [
                       PrayerRow('Fajr', times?['Fajr']?.toString() ?? '—:—', Icons.nights_stay_outlined),
                       const Divider(color: Colors.white12, height: 1),
@@ -454,7 +454,7 @@ class PrayerRow extends StatelessWidget {
   final String name, time; final IconData icon;
   const PrayerRow(this.name, this.time, this.icon, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(children: [
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
     Icon(icon, color: gold, size: 20), const SizedBox(width: 12),
     Expanded(child: Text(name, style: const TextStyle(color: cream, fontWeight: FontWeight.w600))),
     Text(time, style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
@@ -463,7 +463,7 @@ class PrayerRow extends StatelessWidget {
 class SectionTitle extends StatelessWidget {
   final String title; const SectionTitle(this.title, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(20, 23, 20, 10),
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(8, 7, 8, 4),
     child: Text(title, style: const TextStyle(color: gold, fontSize: 17, fontWeight: FontWeight.bold)));
 }
 class QuickTile extends StatelessWidget {
