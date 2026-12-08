@@ -282,11 +282,11 @@ class HomePage extends StatelessWidget {
               LayoutBuilder(builder: (context, constraints) {
                 final columns = constraints.maxWidth >= 900 ? 3 : 2;
                 final items = <_HomeAction>[
-                  _HomeAction('6 Kalimas + Ayatul Kursi + Darood', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalimaatPage()))),
                   _HomeAction('Quran', Icons.menu_book_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranPage()))),
+                  _HomeAction('Hadith Library', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeenKhazanaPage()))),
+                  _HomeAction('6 Kalimas + Ayatul Kursi + Darood', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalimaatPage()))),
                   _HomeAction('Duas', Icons.volunteer_activism_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DuasPage()))),
                   _HomeAction('Janaza', Icons.mosque_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JanazaPage()))),
-                  _HomeAction('Hadith Library', Icons.auto_stories_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeenKhazanaPage()))),
                   _HomeAction('Tasbih', Icons.touch_app_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage()))),
                   _HomeAction('Qibla', Icons.explore_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiblaPage()))),
                   _HomeAction('Zakat', Icons.account_balance_wallet_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ZakatPage()))),
