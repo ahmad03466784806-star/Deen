@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 2 December 2026
+Last reviewed: 8 December 2026
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -49,6 +49,7 @@ This document distinguishes features that are present in the code from features 
 | Image preview | Implemented | In-app image preview. |
 | PDF preview | Implemented | In-app PDF viewer merged. |
 | Storage limits | Current limitation | 350 KB per file and 1 MB total; current SharedPreferences/base64 storage is not suitable for a large file library. |
+| Manual export and restore | Implemented in code | Versioned JSON backup includes files and folders; restore validates the format and size limits and replaces the current library only after confirmation. Backup is not encrypted and must be kept private. |
 | Encrypted file storage | Pending | Current local files are not encrypted. |
 | Document scanning | Pending | Camera scan/crop/export flow not connected. |
 | Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
@@ -76,7 +77,7 @@ This document distinguishes features that are present in the code from features 
 
 1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
 2. Test prayer alarms, personal alarms, home widgets and Quran background playback on the target Android phone.
-3. Complete Personal Files storage architecture (larger files, encryption, scanning and cloud backup).
+3. Replace the small SharedPreferences file store with a scalable file-system/web storage layer; then add encryption, scanning and cloud backup.
 4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
 5. Build the Community backend and moderation controls.
 6. Confirm licensed hadith data/translation editions before embedding complete Bukhari and Muslim.
