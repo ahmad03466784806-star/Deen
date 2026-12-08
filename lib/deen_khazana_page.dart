@@ -22,6 +22,80 @@ class _DeenKhazanaPageState extends State<DeenKhazanaPage> {
   late Future<Map<String, HadithBook>> _books =
       HadithLibraryService.instance.loadBooks();
 
+  Future<void> _openSavedBookmarks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList('hadith_bookmarks') ?? <String>[];
+    final books = await _books;
+    final entries = <({HadithBook book, int section, int number})>[];
+
+    for (final key in saved) {
+      final parts = key.split(':');
+      if (parts.length != 2) continue;
+      final book = books[parts[0]];
+      final number = int.tryParse(parts[1]);
+      if (book == null || number == null) continue;
+      for (final entry in book.sectionDetails.entries) {
+        final first = entry.value['hadithnumber_first'];
+        final last = entry.value['hadithnumber_last'];
+        if (first is int && last is int && number >= first && number <= last) {
+          entries.add((book: book, section: entry.key, number: number));
+          break;
+        }
+      }
+    }
+
+    if (!mounted) return;
+    if (entries.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Abhi koi Hadith bookmark save nahi hai.')),
+      );
+      return;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _green,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * .72,
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text('Saved Hadith bookmarks',
+                    style: TextStyle(color: _cream, fontSize: 19,
+                        fontWeight: FontWeight.bold)),
+              ),
+              Expanded(
+                child: ListView(
+                  children: entries.map((entry) => ListTile(
+                    leading: const Icon(Icons.bookmark, color: _gold),
+                    title: Text(entry.book.title,
+                        style: const TextStyle(color: _cream)),
+                    subtitle: Text('Hadith ${entry.number}',
+                        style: const TextStyle(color: Colors.white70)),
+                    trailing: const Icon(Icons.arrow_forward, color: _gold),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => HadithSectionPage(
+                          book: entry.book,
+                          sectionNumber: entry.section,
+                          startNumber: entry.number,
+                        ),
+                      ));
+                    },
+                  )).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -36,6 +110,13 @@ class _DeenKhazanaPageState extends State<DeenKhazanaPage> {
         title: const Text('Deen ka Khazana'),
         backgroundColor: _deep,
         foregroundColor: _cream,
+        actions: [
+          IconButton(
+            tooltip: 'Saved Hadith bookmarks',
+            onPressed: _openSavedBookmarks,
+            icon: const Icon(Icons.bookmarks_outlined),
+          ),
+        ],
       ),
       body: FutureBuilder<Map<String, HadithBook>>(
         future: _books,
@@ -327,7 +408,7 @@ class HadithSectionPage extends StatefulWidget {
 class _HadithSectionPageState extends State<HadithSectionPage> {
   late Future<HadithSectionData> _section = _loadSection();
   final _search = TextEditingController();
-  final Set<int> _bookmarks = {};
+  final Set<String> _bookmarks = {};
   bool _showArabic = true;
   bool _showUrdu = true;
   bool _showEnglish = true;
@@ -357,16 +438,21 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
     setState(() {
       _bookmarks
         ..clear()
-        ..addAll((prefs.getStringList('hadith_bookmarks') ?? const []).map(int.tryParse).whereType<int>());
+        ..addAll((prefs.getStringList('hadith_bookmarks') ?? const [])
+            .where((key) => key.startsWith('${widget.book.id}:')));
     });
   }
 
   Future<void> _toggleBookmark(int number) async {
+    final key = '${widget.book.id}:$number';
     setState(() {
-      if (!_bookmarks.add(number)) _bookmarks.remove(number);
+      if (!_bookmarks.add(key)) _bookmarks.remove(key);
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('hadith_bookmarks', _bookmarks.map((value) => value.toString()).toList());
+    final all = prefs.getStringList('hadith_bookmarks') ?? <String>[];
+    all.removeWhere((value) => value == key);
+    all.addAll(_bookmarks);
+    await prefs.setStringList('hadith_bookmarks', all.toSet().toList());
     await _saveLastRead(number);
   }
 
@@ -513,7 +599,7 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
                       showArabic: _showArabic,
                       showUrdu: _showUrdu,
                       showEnglish: _showEnglish,
-                      bookmarked: _bookmarks.contains(hadith.number),
+                      bookmarked: _bookmarks.contains('${widget.book.id}:${hadith.number}'),
                       onBookmark: () => _toggleBookmark(hadith.number),
                       onCopy: () => _copyHadith(hadith),
                       onShare: () => _shareHadith(hadith),
