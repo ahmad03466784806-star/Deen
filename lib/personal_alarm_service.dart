@@ -147,6 +147,8 @@ class PersonalAlarmService {
     final allowed = await android?.requestNotificationsPermission() ?? true;
     if (!allowed) return false;
     await android?.requestExactAlarmsPermission();
+    // Android 14+ may require separate user approval for full-screen alarms.
+    await android?.requestFullScreenIntentPermission();
     return true;
   }
 
