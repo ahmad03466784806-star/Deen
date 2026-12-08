@@ -77,11 +77,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _preparePrayerNotifications() async {
+    // Initialize personal alarms first so a notification tap can be
+    // handled promptly, without waiting for a network-based prayer refresh.
+    await PersonalAlarmService.instance.initialize();
     final prayerService = PrayerTimesService.instance;
     final alarmService = PrayerAlarmService.instance;
     await prayerService.initialize();
     await alarmService.initialize();
-    await PersonalAlarmService.instance.initialize();
     final enabled = await alarmService.enabledPrayers();
     if (enabled.isNotEmpty && prayerService.timings != null) {
       await alarmService.scheduleEnabledPrayers(
