@@ -35,9 +35,14 @@ class _DeenKhazanaPageState extends State<DeenKhazanaPage> {
       final number = int.tryParse(parts[1]);
       if (book == null || number == null) continue;
       for (final entry in book.sectionDetails.entries) {
-        final first = entry.value['hadithnumber_first'];
-        final last = entry.value['hadithnumber_last'];
-        if (first is int && last is int && number >= first && number <= last) {
+        final first = int.tryParse(
+          entry.value['hadithnumber_first']?.toString() ?? '',
+        );
+        final last = int.tryParse(
+          entry.value['hadithnumber_last']?.toString() ?? '',
+        );
+        if (first != null && last != null &&
+            number >= first && number <= last) {
           entries.add((book: book, section: entry.key, number: number));
           break;
         }
