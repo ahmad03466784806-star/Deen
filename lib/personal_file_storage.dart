@@ -110,6 +110,41 @@ class PersonalFileStorage {
     });
   }
 
+  /// Restores a complete library without deleting the current files until every
+  /// incoming file has been written successfully. If a write fails, staged
+  /// records are removed and the existing library remains intact.
+  static Future<void> replaceAllFiles(
+    List<Map<String, dynamic>> files,
+  ) async {
+    final existingIds = _box.keys.map((key) => key.toString()).toSet();
+    final stagedIds = <String>[];
+
+    try {
+      for (final file in files) {
+        final id = file['id'] as String;
+        final bytes = file['bytes'];
+        if (existingIds.contains(id) || bytes is! Uint8List) {
+          throw StateError('Invalid or duplicate file in restore operation.');
+        }
+        final metadata = Map<String, dynamic>.from(file)..remove('bytes');
+        await putFile(id, metadata, bytes);
+        stagedIds.add(id);
+      }
+
+      // Commit only after every incoming document has been safely stored.
+      for (final oldId in existingIds) {
+        await _box.delete(oldId);
+      }
+      await _box.flush();
+    } catch (_) {
+      for (final id in stagedIds) {
+        await _box.delete(id);
+      }
+      await _box.flush();
+      rethrow;
+    }
+  }
+
   static Future<void> deleteFile(String id) => _box.delete(id);
 
   static Future<void> clear() => _box.clear();
