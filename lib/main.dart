@@ -1084,6 +1084,20 @@ class _CommunityPageState extends State<CommunityPage> {
       ),
     ).whenComplete(input.dispose);
   }
+  Future<void> _sharePost(String post) async {
+    try {
+      await SharePlus.instance.share(ShareParams(
+        text: '$post\n\nShared from DEEN — Your Islamic Digital World',
+      ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not share post: $error')),
+        );
+      }
+    }
+  }
+
   void compose() => showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: deep2, builder: (ctx) => Padding(
     padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1133,7 +1147,7 @@ class _CommunityPageState extends State<CommunityPage> {
               label: Text(liked.contains(i) ? 'Liked' : 'Like')),
             TextButton.icon(onPressed: () => commentOn(i),
               icon: const Icon(Icons.comment_outlined, color: gold), label: Text('Comment ${comments[i]?.length ?? 0}')),
-            TextButton.icon(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share module will be connected.'))),
+            TextButton.icon(onPressed: () => _sharePost(posts[i]),
               icon: const Icon(Icons.share_outlined, color: gold), label: const Text('Share')),
           ]),
         ])),
