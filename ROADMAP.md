@@ -60,13 +60,13 @@ This document distinguishes features that are present in the code from features 
 |---|---|---|
 | Local posts, likes and comments | Partial | Current content is stored only on the same device. |
 | User accounts and profiles | Pending | Requires Firebase Authentication and profile model. |
-| Shared posts and comments | Pending | Requires Firestore and security rules. |
+| Shared posts and comments | Backend rules prepared; app integration pending | Firestore rules enforce signed-in reads, owner-only post edits, author-bound comments/likes and report submission. Requires Firebase app configuration and UI integration. |
 | Image/video uploads | Pending | Requires Cloud Storage and moderation/size controls. |
 | Reels and live streaming | Pending | Requires additional media infrastructure; not just a Firestore toggle. |
 
 ## Firebase, deployment and release
 
-- Firebase Hosting is configured for the web build.
+- Firebase Hosting is configured for the web build. Initial Firestore and Storage security-rule files are included; Authentication, Firestore and Storage still need console activation and FlutterFire app configuration.
 - Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
 - Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
 - GitHub Actions verification for commit `65beb57` completed successfully: dependency install, analysis, tests and Web release build all passed (run [48031824702](https://github.com/ahmad03466784806-star/Deen/actions/runs/48031824702)). The Firebase Hosting deploy step was skipped because the repository Actions secret `FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB` is not available to that workflow; manual Firebase CLI deployment remains available.
