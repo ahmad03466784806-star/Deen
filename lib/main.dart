@@ -872,7 +872,6 @@ class _FilesPageState extends State<FilesPage> {
         }
       }
 
-      var total = 0;
       for (final item in decoded['files'] as List) {
         if (item is! Map) throw const FormatException('Backup contains an invalid file entry.');
         final file = Map<String, dynamic>.from(item);
@@ -891,7 +890,6 @@ class _FilesPageState extends State<FilesPage> {
             file['size'] != content.length) {
           throw const FormatException('A backup file exceeds the supported size or is damaged.');
         }
-        total += content.length;
         folders.add(folder);
         imported.add({
           'id': DateTime.now().microsecondsSinceEpoch.toString() + '_${imported.length}',
@@ -1201,16 +1199,6 @@ class _FilesPageState extends State<FilesPage> {
               )),
               const Text('Local storage', style: TextStyle(color: gold, fontSize: 11)),
             ]),
-            const SizedBox(height: 7),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: null,
-                minHeight: 5,
-                backgroundColor: Colors.white12,
-                valueColor: const AlwaysStoppedAnimation<Color>(gold),
-              ),
-            ),
           ],
         )),
         Expanded(child: _loading
