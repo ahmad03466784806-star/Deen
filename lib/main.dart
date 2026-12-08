@@ -386,42 +386,42 @@ class _HomeTasbihWidgetState extends State<HomeTasbihWidget> {
   @override
   Widget build(BuildContext context) => DeenCard(
     transparent: true,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    child: Row(children: [
-      const Icon(Icons.touch_app_rounded, color: gold, size: 23),
-      const SizedBox(width: 8),
-      Expanded(child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('Digital Tasbih', style: TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.bold)),
-          Text(ready ? '$zikr  •  Today: $dailyCount' : 'Loading…',
-            maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: cream.withOpacity(.65), fontSize: 10)),
-        ],
-      )),
-      Text(ready ? '$count/$target' : '—',
-        style: const TextStyle(color: gold, fontSize: 16, fontWeight: FontWeight.bold)),
-      const SizedBox(width: 7),
-      SizedBox(
-        width: 42, height: 42,
-        child: FilledButton(
-          onPressed: ready ? _tap : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: emerald, foregroundColor: gold,
-            padding: EdgeInsets.zero, shape: const CircleBorder(),
-            side: const BorderSide(color: gold, width: 1.5),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.touch_app_rounded, color: gold, size: 22),
+          const SizedBox(width: 7),
+          const Text('Digital Tasbih', style: TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.bold)),
+          const SizedBox(width: 8),
+          Text(ready ? '$count / $target' : '—',
+            style: const TextStyle(color: gold, fontSize: 17, fontWeight: FontWeight.bold)),
+          IconButton(
+            tooltip: 'Reset count',
+            visualDensity: VisualDensity.compact,
+            onPressed: ready ? _reset : null,
+            icon: const Icon(Icons.refresh, color: cream, size: 19),
           ),
-          child: const Icon(Icons.add, size: 23),
+        ]),
+        Text(ready ? '$zikr  •  Today: $dailyCount' : 'Loading…',
+          maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: cream.withOpacity(.7), fontSize: 11)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: 54, height: 54,
+          child: FilledButton(
+            onPressed: ready ? _tap : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: emerald, foregroundColor: gold,
+              padding: EdgeInsets.zero, shape: const CircleBorder(),
+              side: const BorderSide(color: gold, width: 1.7),
+            ),
+            child: const Icon(Icons.add, size: 30),
+          ),
         ),
-      ),
-      IconButton(
-        tooltip: 'Reset count',
-        visualDensity: VisualDensity.compact,
-        onPressed: ready ? _reset : null,
-        icon: const Icon(Icons.refresh, color: cream, size: 18),
-      ),
-    ]),
+      ],
+    ),
   );
 }
 
