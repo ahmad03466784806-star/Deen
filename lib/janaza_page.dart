@@ -48,17 +48,17 @@ class JanazaPage extends StatelessWidget {
               title: 'Doosri takbeer',
               body: 'Doosri takbeer kahen. Hanafi tareeqe mein dobara haath nahi '
                   'uthaye jate. Durood-e-Ibrahimi parhein:',
-              arabic: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ. اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.',
+              arabic: 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ. اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ.',
               transliteration: 'Allahumma salli ‘ala Muhammadin wa ‘ala ali Muhammad, '
-                  'kama sallayta ‘ala ali Ibrahim, innaka Hamidum Majid. '
+                  'kama sallayta ‘ala Ibrahima wa ‘ala ali Ibrahim, innaka Hamidum Majid. '
                   'Allahumma barik ‘ala Muhammadin wa ‘ala ali Muhammad, '
-                  'kama barakta ‘ala ali Ibrahim, innaka Hamidum Majid.',
-              urdu: 'اے اللہ! محمد ﷺ اور آلِ محمد پر رحمت نازل فرما، جس طرح تو نے آلِ ابراہیم پر رحمت نازل فرمائی۔ '
+                  'kama barakta ‘ala Ibrahima wa ‘ala ali Ibrahim, innaka Hamidum Majid.',
+              urdu: 'اے اللہ! محمد ﷺ اور آلِ محمد پر رحمت نازل فرما، جس طرح تو نے ابراہیم اور آلِ ابراہیم پر رحمت نازل فرمائی۔ '
                   'بے شک تو تعریف کے لائق، بڑی شان والا ہے۔ اے اللہ! محمد ﷺ اور آلِ محمد پر برکت نازل فرما، '
-                  'جس طرح تو نے آلِ ابراہیم پر برکت نازل فرمائی۔ بے شک تو تعریف کے لائق، بڑی شان والا ہے۔',
+                  'جس طرح تو نے ابراہیم اور آلِ ابراہیم پر برکت نازل فرمائی۔ بے شک تو تعریف کے لائق، بڑی شان والا ہے۔',
               english: 'O Allah, send blessings upon Muhammad and the family of Muhammad, '
-                  'as You sent blessings upon the family of Ibrahim. You are Praiseworthy, Glorious. '
-                  'O Allah, bless Muhammad and the family of Muhammad, as You blessed the family of Ibrahim. '
+                  'as You sent blessings upon Ibrahim and the family of Ibrahim. You are Praiseworthy, Glorious. '
+                  'O Allah, bless Muhammad and the family of Muhammad, as You blessed Ibrahim and the family of Ibrahim. '
                   'You are Praiseworthy, Glorious.',
               sourceTitle: 'Sahih al-Bukhari 6357 — Sunnah.com',
               sourceUrl: 'https://sunnah.com/bukhari:6357',
