@@ -1258,13 +1258,172 @@ class MorePage extends StatelessWidget {
       ('Islamic Calendar', Icons.calendar_month, const IslamicCalendarPage()),
       ('Zakat Calculator', Icons.account_balance_wallet, const ZakatPage()),
       ('Janaza ka tariqa', Icons.mosque_outlined, const JanazaPage()),
-      ('Settings', Icons.settings, const SimpleInfoPage(title: 'Settings', icon: Icons.settings, detail: 'App preferences, language, privacy and notifications.')),
+      ('Settings & Privacy', Icons.settings, const SettingsPage()),
       ('About DEEN', Icons.info_outline, const SimpleInfoPage(title: 'About DEEN', icon: Icons.info_outline, detail: 'Your Islamic Digital World.')),
     ].map((item) => Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5), child: DeenCard(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.$3)),
       child: Row(children: [Icon(item.$2, color: gold), const SizedBox(width: 14), Expanded(child: Text(item.$1, style: const TextStyle(color: cream, fontWeight: FontWeight.w600))), const Icon(Icons.chevron_right, color: cream)]),
     ))),
   ]));
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  void _showPrivacyInfo(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: deep2,
+        title: const Text('Your data & privacy'),
+        content: const Text(
+          'Personal Files are currently stored locally on this device using app preferences. '
+          'They are not yet encrypted or backed up to a DEEN cloud account. '
+          'Community posts, likes and comments are also stored locally and are not shared with other users. '
+          'Avoid storing highly sensitive documents until encrypted storage and account-based backup are implemented.',
+          style: TextStyle(color: cream, height: 1.45),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+    child: Text(title, style: const TextStyle(
+      color: gold, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: .5,
+    )),
+  );
+
+  Widget _action(BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: DeenCard(
+      transparent: true,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      onTap: onTap,
+      child: Row(children: [
+        Container(
+          width: 40, height: 40,
+          decoration: BoxDecoration(
+            color: gold.withOpacity(.10),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: gold, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(color: cream, fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: TextStyle(color: cream.withOpacity(.62), fontSize: 11)),
+          ],
+        )),
+        const Icon(Icons.chevron_right_rounded, color: gold),
+      ]),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => DeenBackground(
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Settings & Privacy'),
+        backgroundColor: Colors.transparent,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+        children: [
+          DeenCard(
+            transparent: true,
+            child: Row(children: [
+              Container(
+                width: 48, height: 48,
+                decoration: BoxDecoration(
+                  color: gold.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: gold.withOpacity(.35)),
+                ),
+                child: const Icon(Icons.mosque_outlined, color: gold, size: 27),
+              ),
+              const SizedBox(width: 13),
+              const Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('DEEN', style: TextStyle(color: gold, fontWeight: FontWeight.w800, letterSpacing: 2)),
+                  SizedBox(height: 3),
+                  Text('Your Islamic Digital World', style: TextStyle(color: cream, fontSize: 12)),
+                ],
+              )),
+              const Icon(Icons.verified_user_outlined, color: gold),
+            ]),
+          ),
+          _sectionTitle('WORSHIP & NOTIFICATIONS'),
+          _action(context,
+            icon: Icons.access_time_rounded,
+            title: 'Prayer times & calculation',
+            subtitle: 'Location, Hanafi Asr and calculation settings',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
+          ),
+          _action(context,
+            icon: Icons.notifications_active_outlined,
+            title: 'Prayer alarms',
+            subtitle: 'Manage prayer notifications and alarm options',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
+          ),
+          _action(context,
+            icon: Icons.alarm_rounded,
+            title: 'Personal alarms',
+            subtitle: 'Create, edit and manage your alarms',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PersonalAlarmsPage())),
+          ),
+          _sectionTitle('DATA & PRIVACY'),
+          _action(context,
+            icon: Icons.privacy_tip_outlined,
+            title: 'Data storage & privacy',
+            subtitle: 'See where files and community data are stored',
+            onTap: () => _showPrivacyInfo(context),
+          ),
+          _action(context,
+            icon: Icons.folder_open_outlined,
+            title: 'Personal Files',
+            subtitle: 'Open your on-device document library',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilesPage())),
+          ),
+          _sectionTitle('ABOUT'),
+          _action(context,
+            icon: Icons.info_outline_rounded,
+            title: 'About DEEN',
+            subtitle: 'App information and current development status',
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: 'DEEN',
+              applicationVersion: '1.0.0',
+              applicationLegalese: 'Your Islamic Digital World',
+              children: const [
+                SizedBox(height: 12),
+                Text('DEEN brings Quran, prayer tools and Islamic learning together. Some online, cloud and security features are still under development.'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'DEEN • Built with care',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: cream.withOpacity(.42), fontSize: 10, letterSpacing: 1),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class SimpleInfoPage extends StatelessWidget {
