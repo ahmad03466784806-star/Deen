@@ -28,7 +28,7 @@ This document distinguishes features that are present in the code from features 
 | Offline Quran text | Implemented in code | Download complete text/translations before going offline. |
 | Offline ayah audio download | Implemented in code | Downloaded ayah files are stored on-device. |
 | Background audio and Android media controls | Implemented in code | Shared audio service merged; real Android lock-screen, notification and battery behaviour still needs device testing. |
-| Continuous full-Surah/playlist playback | Pending | Current implementation starts the selected ayah; playlist/next-ayah flow is a later enhancement. |
+| Continuous full-Surah/playlist playback | Implemented in code | Selecting an ayah builds a playlist from that ayah to the end of the current Surah; verify next-ayah transitions and background playback on a physical Android device. |
 
 ## Other Islamic pages
 
