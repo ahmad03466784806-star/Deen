@@ -919,14 +919,15 @@ class _FilesPageState extends State<FilesPage> {
       );
       if (replace != true) return;
 
-      await PersonalFileStorage.clear();
       final restoredMetadata = <Map<String, dynamic>>[];
+      final restoreRecords = <Map<String, dynamic>>[];
       for (final file in imported) {
         final metadata = Map<String, dynamic>.from(file)..remove('data');
         final content = Uint8List.fromList(base64Decode(file['data'] as String));
-        await PersonalFileStorage.putFile(file['id'] as String, metadata, content);
+        restoreRecords.add({...metadata, 'bytes': content});
         restoredMetadata.add(metadata);
       }
+      await PersonalFileStorage.replaceAllFiles(restoreRecords);
       setState(() {
         _files
           ..clear()
