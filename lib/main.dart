@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cryptography/cryptography.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart';
 import 'quran_audio_handler.dart';
 import 'pdf_preview_page.dart';
@@ -1117,37 +1119,82 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _scanDocument() async {
+    final scannedPages = <Uint8List>[];
     try {
-      final image = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        imageQuality: 92,
-        maxWidth: 2400,
-        maxHeight: 3200,
-      );
-      if (image == null) return;
-      final bytes = await image.readAsBytes();
-      if (bytes.isEmpty || bytes.length > _maxFileBytes) {
-        throw const FormatException('Scanned image is empty or larger than 100 MB.');
+      final picker = ImagePicker();
+      while (scannedPages.length < 30) {
+        final image = await picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 90,
+          maxWidth: 2200,
+          maxHeight: 3000,
+        );
+        if (image == null) break;
+        final bytes = await image.readAsBytes();
+        if (bytes.isEmpty || bytes.length > _maxFileBytes) {
+          throw const FormatException('Scanned page is empty or larger than 100 MB.');
+        }
+        scannedPages.add(bytes);
+        if (!mounted) return;
+        if (scannedPages.length >= 30) break;
+        final addAnother = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: deep2,
+            title: Text('Page ${scannedPages.length} captured'),
+            content: const Text('Would you like to scan another page into this PDF?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Finish PDF'),
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(ctx, true),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                label: const Text('Add page'),
+              ),
+            ],
+          ),
+        );
+        if (addAnother != true) break;
+      }
+
+      if (scannedPages.isEmpty) return;
+      final document = pw.Document();
+      for (final pageBytes in scannedPages) {
+        document.addPage(pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(24),
+          build: (_) => pw.Center(
+            child: pw.Image(
+              pw.MemoryImage(pageBytes),
+              fit: pw.BoxFit.contain,
+            ),
+          ),
+        ));
+      }
+      final pdfBytes = Uint8List.fromList(await document.save());
+      if (pdfBytes.isEmpty || pdfBytes.length > _maxFileBytes) {
+        throw const FormatException('Generated PDF is empty or larger than 100 MB.');
       }
       final now = DateTime.now();
       final stamp = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}';
-      final name = 'DEEN_Scan_$stamp.jpg';
-      final id = now.microsecondsSinceEpoch.toString();
       final metadata = <String, dynamic>{
-        'id': id,
-        'name': name,
-        'extension': 'jpg',
-        'size': bytes.length,
+        'id': now.microsecondsSinceEpoch.toString(),
+        'name': 'DEEN_Scan_$stamp.pdf',
+        'extension': 'pdf',
+        'size': pdfBytes.length,
         'folder': _selectedFolder == 'All' ? 'General' : _selectedFolder,
+        'pages': scannedPages.length,
       };
-      await PersonalFileStorage.putFile(id, metadata, bytes);
+      await PersonalFileStorage.putFile(metadata['id'] as String, metadata, pdfBytes);
       if (!mounted) return;
       setState(() => _files.add(metadata));
       await _save();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Document photo saved securely in Personal Files.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Scanned ${scannedPages.length} page(s) saved as a secure PDF.'),
+        ));
       }
     } catch (error) {
       if (mounted) {
@@ -1349,7 +1396,7 @@ class _FilesPageState extends State<FilesPage> {
             child: OutlinedButton.icon(
               onPressed: _loading ? null : _scanDocument,
               icon: const Icon(Icons.document_scanner_outlined, color: gold),
-              label: const Text('Scan document with camera'),
+              label: const Text('Scan multi-page PDF'),
             ),
           ),
         ),
