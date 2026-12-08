@@ -780,6 +780,135 @@ class _FilesPageState extends State<FilesPage> {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(_files));
+    await prefs.setStringList('deen_personal_folders_v1', _folders.toList());
+  }
+
+  Future<void> _exportBackup() async {
+    try {
+      final payload = <String, dynamic>{
+        'app': 'DEEN',
+        'schemaVersion': 1,
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
+        'folders': _folders.toList(),
+        'files': _files,
+      };
+      final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(payload));
+      await SharePlus.instance.share(ShareParams(
+        text: 'DEEN Personal Files backup. Keep this JSON file in a safe place. It is not encrypted.',
+        files: [XFile.fromData(bytes, name: 'deen_personal_files_backup.json', mimeType: 'application/json')],
+      ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Backup export failed: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _importBackup() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final bytes = result.files.single.bytes;
+      if (bytes == null || bytes.isEmpty || bytes.length > 2 * 1024 * 1024) {
+        throw const FormatException('Backup file is empty or too large.');
+      }
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, dynamic> ||
+          decoded['app'] != 'DEEN' ||
+          decoded['schemaVersion'] != 1 ||
+          decoded['files'] is! List) {
+        throw const FormatException('This is not a supported DEEN backup.');
+      }
+
+      final imported = <Map<String, dynamic>>[];
+      final folders = <String>{'General'};
+      final rawFolders = decoded['folders'];
+      if (rawFolders is List) {
+        for (final value in rawFolders) {
+          if (value is String && value.trim().isNotEmpty && value.length <= 32 &&
+              !value.contains('/') && !value.contains(String.fromCharCode(92))) {
+            folders.add(value.trim());
+          }
+        }
+      }
+
+      var total = 0;
+      for (final item in decoded['files'] as List) {
+        if (item is! Map) throw const FormatException('Backup contains an invalid file entry.');
+        final file = Map<String, dynamic>.from(item);
+        final name = file['name'];
+        final data = file['data'];
+        final extension = file['extension'];
+        final folder = file['folder'];
+        if (name is! String || name.trim().isEmpty || data is! String ||
+            extension is! String || folder is! String) {
+          throw const FormatException('Backup contains incomplete file information.');
+        }
+        final content = base64Decode(data);
+        if (content.isEmpty || content.length > _maxFile ||
+            file['size'] != content.length) {
+          throw const FormatException('A backup file exceeds the supported size or is damaged.');
+        }
+        total += content.length;
+        if (total > _maxTotal) {
+          throw const FormatException('Backup is larger than DEEN local storage limit (1 MB).');
+        }
+        folders.add(folder);
+        imported.add({
+          'id': DateTime.now().microsecondsSinceEpoch.toString() + '_${imported.length}',
+          'name': name,
+          'extension': extension.toLowerCase(),
+          'size': content.length,
+          'folder': folder,
+          'data': data,
+        });
+      }
+
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: deep2,
+          title: const Text('Restore DEEN backup?'),
+          content: Text(
+            'Restore ${imported.length} file(s). This will replace the files and folders currently in this DEEN library. Export a backup first if you want to keep them.',
+            style: const TextStyle(color: cream),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Replace & restore')),
+          ],
+        ),
+      );
+      if (replace != true) return;
+
+      setState(() {
+        _files
+          ..clear()
+          ..addAll(imported);
+        _folders
+          ..clear()
+          ..addAll(folders);
+        _selectedFolder = 'All';
+      });
+      await _save();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Restored ${imported.length} file(s) successfully.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not restore backup: $error')),
+        );
+      }
+    }
   }
 
   int get _used => _files.fold<int>(0, (sum, f) => sum + (f['size'] as int));
@@ -978,6 +1107,22 @@ class _FilesPageState extends State<FilesPage> {
       ),
       body: Column(children: [
         const PageHeader('Personal Files', subtitle: 'Your private on-device library'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+          child: Row(children: [
+            Expanded(child: OutlinedButton.icon(
+              onPressed: _loading ? null : _exportBackup,
+              icon: const Icon(Icons.download_outlined, color: gold),
+              label: const Text('Export backup'),
+            )),
+            const SizedBox(width: 9),
+            Expanded(child: OutlinedButton.icon(
+              onPressed: _loading ? null : _importBackup,
+              icon: const Icon(Icons.restore_outlined, color: gold),
+              label: const Text('Restore backup'),
+            )),
+          ]),
+        ),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: TextField(
           onChanged: (v) => setState(() => _query = v),
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search files'),
@@ -1056,7 +1201,7 @@ class _FilesPageState extends State<FilesPage> {
                 },
               )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-          child: Text('Files are saved locally on this device, not encrypted or backed up to Firebase. Limit: 350 KB per file and 1 MB total.',
+          child: Text('Local-only storage • Not encrypted or synced to cloud. Backups are plain JSON; keep them private. Limit: 350 KB per file and 1 MB total.',
             textAlign: TextAlign.center, style: TextStyle(color: cream.withOpacity(.48), fontSize: 10))),
       ]),
     ));
