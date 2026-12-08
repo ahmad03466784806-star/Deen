@@ -13,6 +13,7 @@ import 'prayer_times_service.dart';
 import 'prayer_alarm_service.dart';
 import 'home_clock_card.dart';
 import 'personal_alarms_page.dart';
+import 'app_navigation.dart';
 import 'kalimaat_page.dart';
 import 'quran_page.dart';
 import 'prayer_times_page.dart';
@@ -38,6 +39,7 @@ class DeenApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'DEEN',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -78,6 +80,7 @@ class _MainShellState extends State<MainShell> {
     final alarmService = PrayerAlarmService.instance;
     await prayerService.initialize();
     await alarmService.initialize();
+    await PersonalAlarmService.instance.initialize();
     final enabled = await alarmService.enabledPrayers();
     if (enabled.isNotEmpty && prayerService.timings != null) {
       await alarmService.scheduleEnabledPrayers(

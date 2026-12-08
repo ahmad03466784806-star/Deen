@@ -13,7 +13,7 @@ This document distinguishes features that are present in the code from features 
 | Android home-screen clock/prayer widgets | Implemented in code | Must be installed and tested on a physical Android launcher. |
 | Prayer times | Implemented in code | Location and manual city options, Hanafi Asr setting and cached service data. Verify GPS permissions, timezone and calculations on-device. |
 | Prayer alarms | Implemented in code | Scheduling and notification flow; physical-device and reboot/battery tests remain. |
-| Personal alarms | Implemented in code | Add/edit/delete and repeat days. A full-screen ringing screen with snooze/dismiss is still pending. |
+| Personal alarms | Implemented in code; device validation pending | Add/edit/delete, repeat days, full-screen intent request, ringing screen, 5-minute snooze and dismiss actions. Android lock-screen display and notification actions require physical-device verification. |
 | Tasbih | Implemented | Counter, target and progress saved locally. |
 | Qibla | Partial | Calculates bearing from GPS/manual coordinates. It is not yet a live sensor compass. |
 | Islamic calendar | Implemented in code | Hijri month data is cached; local moon-sighting may differ. |
@@ -76,7 +76,7 @@ This document distinguishes features that are present in the code from features 
 ## Next development order
 
 1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
-2. Test prayer alarms, personal alarms, home widgets and Quran background playback on the target Android phone.
+2. Test prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets and Quran background playback on the target Android phone.
 3. Replace the small SharedPreferences file store with a scalable file-system/web storage layer; then add encryption, scanning and cloud backup.
 4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
 5. Build the Community backend and moderation controls.

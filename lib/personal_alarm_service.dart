@@ -5,6 +5,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'app_navigation.dart';
+import 'alarm_ringing_page.dart';
 
 class DeenAlarm {
   const DeenAlarm({required this.id, required this.label, required this.hour, required this.minute, required this.weekdays, required this.enabled});
@@ -45,11 +47,91 @@ class PersonalAlarmService {
     } catch (_) {
       tz.setLocalLocation(tz.getLocation('Asia/Karachi'));
     }
-    await _plugin.initialize(settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-    ));
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
+      ),
+      onDidReceiveNotificationResponse: _handleNotificationResponse,
+    );
     _ready = true;
+  }
+
+  Future<void> _handleNotificationResponse(NotificationResponse response) async {
+    final raw = response.payload;
+    if (raw == null) return;
+    Map<String, dynamic> data;
+    try {
+      data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return;
+    }
+    final alarmId = data['alarmId'] as int?;
+    final label = data['label'] as String? ?? 'DEEN alarm';
+    if (response.actionId == 'dismiss') {
+      if (response.id != null) await _plugin.cancel(id: response.id!);
+      return;
+    }
+    if (response.actionId == 'snooze') {
+      if (response.id != null && alarmId != null) {
+        await _snooze(notificationId: response.id!, alarmId: alarmId, label: label);
+      }
+      return;
+    }
+    final notificationId = response.id;
+    if (notificationId == null || alarmId == null) return;
+    navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AlarmRingingPage(
+          label: label,
+          onSnooze: () async {
+            await _snooze(notificationId: notificationId, alarmId: alarmId, label: label);
+            navigatorKey.currentState?.pop();
+          },
+          onDismiss: () async {
+            await _plugin.cancel(id: notificationId);
+            navigatorKey.currentState?.pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _snooze({
+    required int notificationId,
+    required int alarmId,
+    required String label,
+  }) async {
+    await _plugin.cancel(id: notificationId);
+    final snoozeId = 2000000000 + (alarmId.abs() % 100000000);
+    final payload = jsonEncode({'alarmId': alarmId, 'label': label});
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'deen_personal_alarms_v1',
+        'Personal Alarms',
+        channelDescription: 'Personal alarms created in DEEN',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        playSound: true,
+        enableVibration: true,
+        fullScreenIntent: true,
+        actions: <AndroidNotificationAction>[
+          AndroidNotificationAction('snooze', 'Snooze 5 min', showsUserInterface: true),
+          AndroidNotificationAction('dismiss', 'Dismiss', showsUserInterface: true),
+        ],
+      ),
+      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+    );
+    await _plugin.zonedSchedule(
+      id: snoozeId,
+      title: label,
+      body: 'Snoozed alarm • 5 minutes',
+      scheduledDate: tz.TZDateTime.now(tz.local).add(const Duration(minutes: 5)),
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
+    );
   }
 
   Future<bool> requestPermission() async {
@@ -111,7 +193,7 @@ class PersonalAlarmService {
       await _plugin.zonedSchedule(
         id: id, title: title, body: 'Your DEEN alarm is due.', scheduledDate: when,
         notificationDetails: details, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        payload: 'personal_alarm', matchDateTimeComponents: repeat,
+        payload: jsonEncode({'alarmId': id, 'label': title}), matchDateTimeComponents: repeat,
       );
     } catch (_) {
       await _plugin.zonedSchedule(
@@ -130,7 +212,14 @@ class PersonalAlarmService {
         'deen_personal_alarms_v1', 'Personal Alarms',
         channelDescription: 'Personal alarms created in DEEN',
         importance: Importance.max, priority: Priority.max,
-        category: AndroidNotificationCategory.alarm, playSound: true, enableVibration: true,
+        category: AndroidNotificationCategory.alarm,
+        playSound: true,
+        enableVibration: true,
+        fullScreenIntent: true,
+        actions: <AndroidNotificationAction>[
+          AndroidNotificationAction('snooze', 'Snooze 5 min', showsUserInterface: true),
+          AndroidNotificationAction('dismiss', 'Dismiss', showsUserInterface: true),
+        ],
       ),
       iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
     );
