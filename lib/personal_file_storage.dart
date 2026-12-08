@@ -1,18 +1,72 @@
+import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-/// Cross-platform private app storage:
-/// native platforms use Hive's local file backend; web uses IndexedDB.
+/// Encrypted, cross-platform local storage for Personal Files.
+///
+/// Native platforms use Hive's local file backend. Web uses IndexedDB.
+/// The 256-bit Hive key is stored in the platform secure-storage facility.
 class PersonalFileStorage {
   PersonalFileStorage._();
 
-  static const String _boxName = 'deen_personal_files_v2';
+  static const String _boxName = 'deen_personal_files_v3';
+  static const String _legacyBoxName = 'deen_personal_files_v2';
+  static const String _keyName = 'deen_personal_files_hive_key_v1';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static Future<void> initialize() async {
     await Hive.initFlutter();
+
+    final encryptedBoxExists = await Hive.boxExists(_boxName);
+    var encodedKey = await _secureStorage.read(key: _keyName);
+
+    // Never silently create a replacement key for an existing encrypted box:
+    // doing so would make the user's existing documents permanently unreadable.
+    if (encodedKey == null && encryptedBoxExists) {
+      throw StateError(
+        'The secure key for Personal Files is missing. Existing encrypted files were not changed.',
+      );
+    }
+
+    if (encodedKey == null) {
+      final random = Random.secure();
+      final key = List<int>.generate(32, (_) => random.nextInt(256));
+      encodedKey = base64Encode(key);
+      await _secureStorage.write(key: _keyName, value: encodedKey);
+    }
+
+    final encryptionKey = base64Decode(encodedKey);
+    if (encryptionKey.length != 32) {
+      throw StateError('The Personal Files encryption key is invalid.');
+    }
+
+    // Migrate the previous unencrypted Hive v2 box into the encrypted v3 box.
+    // Keep the old box until every entry has been copied and flushed.
+    if (await Hive.boxExists(_legacyBoxName)) {
+      final legacyBox = await Hive.openBox(_legacyBoxName);
+      final legacyEntries = legacyBox.toMap();
+      final encryptedBox = await Hive.openBox(
+        _boxName,
+        encryptionCipher: HiveAesCipher(encryptionKey),
+      );
+      for (final entry in legacyEntries.entries) {
+        if (!encryptedBox.containsKey(entry.key)) {
+          await encryptedBox.put(entry.key, entry.value);
+        }
+      }
+      await encryptedBox.flush();
+      await legacyBox.close();
+      await Hive.deleteBoxFromDisk(_legacyBoxName);
+    }
+
     if (!Hive.isBoxOpen(_boxName)) {
-      await Hive.openBox(_boxName);
+      await Hive.openBox(
+        _boxName,
+        encryptionCipher: HiveAesCipher(encryptionKey),
+      );
     }
   }
 
