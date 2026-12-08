@@ -1152,13 +1152,13 @@ class _FilesPageState extends State<FilesPage> {
               aspectRatioPresets: [
                 CropAspectRatioPreset.original,
                 CropAspectRatioPreset.ratio4x3,
-                CropAspectRatioPreset.ratio3x4,
+                CropAspectRatioPreset.ratio3x2,
                 CropAspectRatioPreset.ratio16x9,
               ],
             ),
             WebUiSettings(
               context: context,
-              viewMode: 1,
+              viewMode: WebViewMode.mode_1,
               dragMode: WebDragMode.move,
               background: false,
               guides: true,
