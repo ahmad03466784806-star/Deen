@@ -88,6 +88,25 @@ class OfflineQuranService {
     await prefs.setString(_surahListKey, jsonEncode(surahs));
   }
 
+  Future<int> downloadedSurahCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    var count = 0;
+    for (var number = 1; number <= 114; number++) {
+      if (prefs.getString('$_surahPrefix$number') != null) count++;
+    }
+    return count;
+  }
+
+  /// Removes locally cached Surah text while keeping the small Surah index.
+  Future<void> clearOfflineQuran() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (var number = 1; number <= 114; number++) {
+      await prefs.remove('$_surahPrefix$number');
+    }
+    await prefs.remove('offline_quran_complete_v1');
+    await prefs.remove('offline_quran_downloaded_at_v1');
+  }
+
   Future<bool> isComplete() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool('offline_quran_complete_v1') != true) return false;
