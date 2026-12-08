@@ -54,6 +54,13 @@ class PersonalAlarmService {
       ),
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      final response = launchDetails?.notificationResponse;
+      if (response != null) {
+        await _handleNotificationResponse(response);
+      }
+    }
     _ready = true;
   }
 
