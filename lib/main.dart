@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'personal_file_storage.dart';
 import 'prayer_times_service.dart';
 import 'prayer_alarm_service.dart';
 import 'home_clock_card.dart';
@@ -750,9 +751,8 @@ class FilesPage extends StatefulWidget {
 }
 
 class _FilesPageState extends State<FilesPage> {
-  static const _key = 'deen_personal_files_v1';
-  static const _maxFile = 350 * 1024;
-  static const _maxTotal = 1024 * 1024;
+  static const _legacyKey = 'deen_personal_files_v1';
+  static const _maxFileBytes = 100 * 1024 * 1024;
   final List<Map<String, dynamic>> _files = [];
   bool _loading = true;
   String _query = '';
@@ -766,37 +766,65 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
     try {
+      await PersonalFileStorage.initialize();
+      final prefs = await SharedPreferences.getInstance();
       _folders.addAll(prefs.getStringList('deen_personal_folders_v1') ?? const <String>[]);
-      final raw = prefs.getString(_key);
-      if (raw != null) {
-        _files.addAll((jsonDecode(raw) as List)
-            .map((e) => Map<String, dynamic>.from(e as Map)));
+
+      // One-time migration from the old SharedPreferences/base64 store.
+      final legacy = prefs.getString(_legacyKey);
+      if (legacy != null) {
+        final oldFiles = (jsonDecode(legacy) as List)
+            .map((e) => Map<String, dynamic>.from(e as Map));
+        for (final old in oldFiles) {
+          final id = old['id'] as String;
+          final encoded = old.remove('data') as String?;
+          if (encoded == null) continue;
+          final bytes = Uint8List.fromList(base64Decode(encoded));
+          await PersonalFileStorage.putFile(id, old, bytes);
+        }
+        await prefs.remove(_legacyKey);
       }
+
+      _files.addAll(PersonalFileStorage.listFiles());
       for (final file in _files) {
         _folders.add((file['folder'] as String?) ?? 'General');
       }
-    } catch (_) {
-      _files.clear();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open local file storage: $error')),
+        );
+      }
     }
     if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _save() async {
+    for (final file in _files) {
+      await PersonalFileStorage.updateMetadata(file);
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode(_files));
     await prefs.setStringList('deen_personal_folders_v1', _folders.toList());
   }
 
   Future<void> _exportBackup() async {
     try {
+      final backupFiles = <Map<String, dynamic>>[];
+      for (final file in _files) {
+        final bytes = PersonalFileStorage.readBytes(file['id'] as String);
+        if (bytes == null) continue;
+        backupFiles.add({
+          ...file,
+          'data': base64Encode(bytes),
+        });
+      }
       final payload = <String, dynamic>{
         'app': 'DEEN',
         'schemaVersion': 1,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         'folders': _folders.toList(),
-        'files': _files,
+        'files': backupFiles,
       };
       final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(payload));
       await SharePlus.instance.share(ShareParams(
@@ -821,7 +849,7 @@ class _FilesPageState extends State<FilesPage> {
       );
       if (result == null || result.files.isEmpty || !mounted) return;
       final bytes = result.files.single.bytes;
-      if (bytes == null || bytes.isEmpty || bytes.length > 2 * 1024 * 1024) {
+      if (bytes == null || bytes.isEmpty || bytes.length > 250 * 1024 * 1024) {
         throw const FormatException('Backup file is empty or too large.');
       }
       final decoded = jsonDecode(utf8.decode(bytes));
@@ -859,14 +887,11 @@ class _FilesPageState extends State<FilesPage> {
           throw const FormatException('Backup contains incomplete file information.');
         }
         final content = base64Decode(data);
-        if (content.isEmpty || content.length > _maxFile ||
+        if (content.isEmpty || content.length > _maxFileBytes ||
             file['size'] != content.length) {
           throw const FormatException('A backup file exceeds the supported size or is damaged.');
         }
         total += content.length;
-        if (total > _maxTotal) {
-          throw const FormatException('Backup is larger than DEEN local storage limit (1 MB).');
-        }
         folders.add(folder);
         imported.add({
           'id': DateTime.now().microsecondsSinceEpoch.toString() + '_${imported.length}',
@@ -895,10 +920,18 @@ class _FilesPageState extends State<FilesPage> {
       );
       if (replace != true) return;
 
+      await PersonalFileStorage.clear();
+      final restoredMetadata = <Map<String, dynamic>>[];
+      for (final file in imported) {
+        final metadata = Map<String, dynamic>.from(file)..remove('data');
+        final content = Uint8List.fromList(base64Decode(file['data'] as String));
+        await PersonalFileStorage.putFile(file['id'] as String, metadata, content);
+        restoredMetadata.add(metadata);
+      }
       setState(() {
         _files
           ..clear()
-          ..addAll(imported);
+          ..addAll(restoredMetadata);
         _folders
           ..clear()
           ..addAll(folders);
@@ -965,28 +998,28 @@ class _FilesPageState extends State<FilesPage> {
       var skipped = 0;
       for (final f in result.files) {
         final bytes = f.bytes;
-        if (bytes == null || bytes.isEmpty || bytes.length > _maxFile ||
-            _used + bytes.length > _maxTotal) {
+        if (bytes == null || bytes.isEmpty || bytes.length > _maxFileBytes) {
           skipped++;
           continue;
         }
         if (_files.any((x) => x['name'] == f.name && x['size'] == bytes.length)) continue;
-        _files.add({
-          'id': DateTime.now().microsecondsSinceEpoch.toString() + '_' + added.toString(),
+        final id = DateTime.now().microsecondsSinceEpoch.toString() + '_' + added.toString();
+        final metadata = <String, dynamic>{
+          'id': id,
           'name': f.name,
           'extension': (f.extension ?? '').toLowerCase(),
           'size': bytes.length,
           'folder': _selectedFolder == 'All' ? 'General' : _selectedFolder,
-          'data': base64Encode(bytes),
-        });
+        };
+        await PersonalFileStorage.putFile(id, metadata, bytes);
+        _files.add(metadata);
         added++;
       }
       await _save();
       if (mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(added.toString() + ' file(s) added. ' +
-              skipped.toString() + ' skipped due to local size limit.'),
+          content: Text('$added file(s) added. $skipped skipped. Maximum per file: 100 MB.'),
         ));
       }
     } catch (e) {
@@ -997,7 +1030,8 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _share(Map<String, dynamic> f) async {
-    final bytes = base64Decode(f['data'] as String);
+    final bytes = PersonalFileStorage.readBytes(f['id'] as String);
+    if (bytes == null) throw StateError('File data is missing from local storage.');
     final ext = f['extension'] as String;
     final mime = ext == 'pdf' ? 'application/pdf'
         : (ext == 'png' ? 'image/png'
@@ -1008,9 +1042,15 @@ class _FilesPageState extends State<FilesPage> {
     ));
   }
 
-  void _preview(Map<String, dynamic> f) {
+  Future<void> _preview(Map<String, dynamic> f) async {
     final ext = f['extension'] as String;
-    final bytes = base64Decode(f['data'] as String);
+    final bytes = PersonalFileStorage.readBytes(f['id'] as String);
+    if (bytes == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This file is missing from local storage.')),
+      );
+      return;
+    }
     if (ext == 'pdf') {
       Navigator.push(context, MaterialPageRoute(
         builder: (_) => PdfPreviewPage(
@@ -1097,6 +1137,7 @@ class _FilesPageState extends State<FilesPage> {
       ],
     ));
     if (ok != true) return;
+    await PersonalFileStorage.deleteFile(f['id'] as String);
     setState(() => _files.removeWhere((x) => x['id'] == f['id']));
     await _save();
   }
@@ -1155,7 +1196,7 @@ class _FilesPageState extends State<FilesPage> {
           children: [
             Row(children: [
               Expanded(child: Text(
-                '${_files.length} files • ${(_used / 1024).toStringAsFixed(0)} / 1024 KB used',
+                '${_files.length} files • ${(_used / (1024 * 1024)).toStringAsFixed(1)} MB stored',
                 style: TextStyle(color: cream.withOpacity(.72), fontSize: 11),
               )),
               const Text('Local storage', style: TextStyle(color: gold, fontSize: 11)),
@@ -1164,7 +1205,7 @@ class _FilesPageState extends State<FilesPage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
-                value: (_used / _maxTotal).clamp(0.0, 1.0).toDouble(),
+                value: null,
                 minHeight: 5,
                 backgroundColor: Colors.white12,
                 valueColor: const AlwaysStoppedAnimation<Color>(gold),
