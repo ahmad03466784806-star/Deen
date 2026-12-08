@@ -1104,11 +1104,11 @@ class _FilesPageState extends State<FilesPage> {
     return DeenBackground(child: Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: gold, foregroundColor: deep, onPressed: _pick,
+        backgroundColor: gold, foregroundColor: deep, onPressed: _loading ? null : _pick,
         icon: const Icon(Icons.upload_file), label: const Text('Add files'),
       ),
       body: Column(children: [
-        const PageHeader('Personal Files', subtitle: 'Your private on-device library'),
+        const PageHeader('Personal Files', subtitle: 'On-device document library'),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: Row(children: [
@@ -1144,12 +1144,28 @@ class _FilesPageState extends State<FilesPage> {
           IconButton.filledTonal(tooltip: 'Create folder', onPressed: _createFolder,
             icon: const Icon(Icons.create_new_folder_outlined, color: gold)),
         ])),
-        Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 4), child: Row(children: [
-          Expanded(child: Text(_files.length.toString() + ' files • ' +
-            (_used / 1024).toStringAsFixed(0) + ' KB used',
-            style: TextStyle(color: cream.withOpacity(.65), fontSize: 11))),
-          const Text('Local storage', style: TextStyle(color: gold, fontSize: 11)),
-        ])),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 4), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(child: Text(
+                '${_files.length} files • ${(_used / 1024).toStringAsFixed(0)} / 1024 KB used',
+                style: TextStyle(color: cream.withOpacity(.72), fontSize: 11),
+              )),
+              const Text('Local storage', style: TextStyle(color: gold, fontSize: 11)),
+            ]),
+            const SizedBox(height: 7),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: (_used / _maxTotal).clamp(0.0, 1.0).toDouble(),
+                minHeight: 5,
+                backgroundColor: Colors.white12,
+                valueColor: const AlwaysStoppedAnimation<Color>(gold),
+              ),
+            ),
+          ],
+        )),
         Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator(color: gold))
           : visible.isEmpty
