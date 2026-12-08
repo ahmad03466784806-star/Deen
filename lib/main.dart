@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'quran_audio_handler.dart';
 import 'pdf_preview_page.dart';
 import 'package:cross_file/cross_file.dart';
