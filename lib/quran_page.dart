@@ -25,12 +25,14 @@ class _QuranPageState extends State<QuranPage> {
   int? _lastSurah;
   int? _lastAyah;
   bool _downloading = false;
+  bool _offlineComplete = false;
   int _downloadedSurahs = 0;
 
   @override
   void initState() {
     super.initState();
     _loadLastRead();
+    _loadOfflineStatus();
   }
 
   Future<void> _loadLastRead() async {
@@ -39,6 +41,16 @@ class _QuranPageState extends State<QuranPage> {
     setState(() {
       _lastSurah = prefs.getInt('quran_last_surah');
       _lastAyah = prefs.getInt('quran_last_ayah');
+    });
+  }
+
+  Future<void> _loadOfflineStatus() async {
+    final count = await OfflineQuranService.instance.downloadedSurahCount();
+    final complete = await OfflineQuranService.instance.isComplete();
+    if (!mounted) return;
+    setState(() {
+      _downloadedSurahs = count;
+      _offlineComplete = complete;
     });
   }
 
@@ -58,6 +70,10 @@ class _QuranPageState extends State<QuranPage> {
         },
       );
       if (mounted) {
+        setState(() {
+          _offlineComplete = true;
+          _downloadedSurahs = 114;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text(
             'Complete Quran text and selected translations are saved for offline reading.',
@@ -75,6 +91,38 @@ class _QuranPageState extends State<QuranPage> {
     } finally {
       if (mounted) setState(() => _downloading = false);
     }
+  }
+
+  Future<void> _removeOfflineQuran() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove offline Quran text?'),
+        content: const Text(
+          'This removes downloaded Arabic text and selected translations from this device. Your bookmarks and reading position will remain saved.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await OfflineQuranService.instance.clearOfflineQuran();
+    if (!mounted) return;
+    setState(() {
+      _offlineComplete = false;
+      _downloadedSurahs = 0;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Offline Quran text removed from this device.')),
+    );
   }
 
   void _openSurah(Map<String, dynamic> surah, {int startAyah = 1}) {
@@ -194,8 +242,14 @@ class _QuranPageState extends State<QuranPage> {
             IconButton(
               tooltip: _downloading
                   ? 'Downloading Quran'
-                  : 'Download complete Quran for offline reading',
-              onPressed: _downloading ? null : _downloadQuranForOffline,
+                  : _offlineComplete
+                      ? 'Offline Quran saved — tap to remove'
+                      : 'Download complete Quran for offline reading',
+              onPressed: _downloading
+                  ? null
+                  : _offlineComplete
+                      ? _removeOfflineQuran
+                      : _downloadQuranForOffline,
               icon: _downloading
                   ? Padding(
                       padding: const EdgeInsets.all(12),
@@ -205,7 +259,7 @@ class _QuranPageState extends State<QuranPage> {
                         color: _qGold,
                       ),
                     )
-                  : const Icon(Icons.download_for_offline_outlined),
+                  : Icon(_offlineComplete ? Icons.offline_pin : Icons.download_for_offline_outlined),
             ),
             IconButton(
               tooltip: 'Saved bookmarks',
@@ -247,6 +301,22 @@ class _QuranPageState extends State<QuranPage> {
                     ),
                   );
                 },
+              ),
+            if (_offlineComplete)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    Icon(Icons.offline_pin, color: _qGold, size: 16),
+                    SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        'Complete Quran text is available offline on this device.',
+                        style: TextStyle(color: _qGold, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             if (_downloading)
               Padding(
