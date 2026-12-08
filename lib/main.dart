@@ -1212,10 +1212,25 @@ class _FilesPageState extends State<FilesPage> {
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
+  static final ValueNotifier<int> localDataReset = ValueNotifier<int>(0);
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
 class _CommunityPageState extends State<CommunityPage> {
+  void _handleLocalDataReset() {
+    if (!mounted) return;
+    setState(() {
+      posts
+        ..clear()
+        ..addAll([
+          'Assalamu Alaikum! May Allah bless your day.',
+          'Reminder: Make time for Quran recitation today.',
+        ]);
+      liked.clear();
+      comments.clear();
+      _loaded = true;
+    });
+  }
   final controller = TextEditingController();
   final List<String> posts = ['Assalamu Alaikum! May Allah bless your day.', 'Reminder: Make time for Quran recitation today.'];
   final Set<int> liked = {};
@@ -1225,6 +1240,7 @@ class _CommunityPageState extends State<CommunityPage> {
   @override
   void initState() {
     super.initState();
+    CommunityPage.localDataReset.addListener(_handleLocalDataReset);
     _loadCommunity();
   }
 
@@ -1271,6 +1287,7 @@ class _CommunityPageState extends State<CommunityPage> {
 
   @override
   void dispose() {
+    CommunityPage.localDataReset.removeListener(_handleLocalDataReset);
     controller.dispose();
     super.dispose();
   }
@@ -1442,6 +1459,7 @@ class SettingsPage extends StatelessWidget {
     await prefs.remove('community_posts');
     await prefs.remove('community_likes');
     await prefs.remove('community_comments');
+    CommunityPage.localDataReset.value++;
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Local community data cleared from this device.')),
