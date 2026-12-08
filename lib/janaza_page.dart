@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const Color _janazaDeep = Color(0xFF062F2D);
@@ -236,7 +237,9 @@ class _StepCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: Text(title, style: const TextStyle(color: _janazaGold, fontSize: 17, fontWeight: FontWeight.bold))),
           ]),
-          const SizedBox(height: 11),
+          const SizedBox(height: 10),
+          _JanazaStepMotion(title: title),
+          const SizedBox(height: 10),
           Text(body, style: const TextStyle(color: _janazaCream, height: 1.5)),
           if (arabic != null) ...[
             const SizedBox(height: 13),
@@ -245,6 +248,8 @@ class _StepCard extends StatelessWidget {
               child: Text(arabic!, textAlign: TextAlign.right,
                   style: const TextStyle(color: _janazaCream, fontSize: 20, height: 1.9)),
             ),
+            const SizedBox(height: 8),
+            _JanazaAudioButton(text: arabic!),
           ],
           if (transliteration != null) ...[
             const SizedBox(height: 10),
@@ -283,4 +288,146 @@ class _StepCard extends StatelessWidget {
           ],
         ]),
       );
+}
+
+
+class _JanazaStepMotion extends StatefulWidget {
+  final String title;
+  const _JanazaStepMotion({required this.title});
+
+  @override
+  State<_JanazaStepMotion> createState() => _JanazaStepMotionState();
+}
+
+class _JanazaStepMotionState extends State<_JanazaStepMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  )..repeat(reverse: true);
+
+  IconData get _icon {
+    final title = widget.title.toLowerCase();
+    if (title.contains('pehli')) return Icons.back_hand_rounded;
+    if (title.contains('doosri')) return Icons.volunteer_activism_rounded;
+    if (title.contains('teesri') || title.contains('mayyit') || title.contains('bach')) {
+      return Icons.front_hand_rounded;
+    }
+    if (title.contains('chauthi')) return Icons.west_rounded;
+    return Icons.mosque_rounded;
+  }
+
+  String get _caption {
+    final title = widget.title.toLowerCase();
+    if (title.contains('pehli')) return 'Takbeer • haath uthana aur baandhna';
+    if (title.contains('doosri')) return 'Durood • haath bandhe rakhein';
+    if (title.contains('teesri') || title.contains('mayyit') || title.contains('bach')) {
+      return 'Dua • mayyit ke liye dua';
+    }
+    if (title.contains('chauthi')) return 'Salam • namaz mukammal karein';
+    return 'Dua ki taleemi nishani';
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+    decoration: BoxDecoration(
+      color: _janazaDeep.withOpacity(.55),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _janazaGold.withOpacity(.16)),
+    ),
+    child: Row(children: [
+      AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, -3 * _controller.value),
+          child: Transform.scale(
+            scale: .94 + (_controller.value * .09),
+            child: child,
+          ),
+        ),
+        child: Container(
+          width: 52, height: 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _janazaGold.withOpacity(.12),
+            border: Border.all(color: _janazaGold.withOpacity(.5)),
+          ),
+          child: Icon(_icon, color: _janazaGold, size: 29),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_caption, style: const TextStyle(
+            color: _janazaCream, fontWeight: FontWeight.w700, fontSize: 12,
+          )),
+          const SizedBox(height: 3),
+          Text('Animated visual guide • illustrative only',
+            style: TextStyle(color: _janazaCream.withOpacity(.55), fontSize: 10)),
+        ],
+      )),
+    ]),
+  );
+}
+
+class _JanazaAudioButton extends StatefulWidget {
+  final String text;
+  const _JanazaAudioButton({required this.text});
+
+  @override
+  State<_JanazaAudioButton> createState() => _JanazaAudioButtonState();
+}
+
+class _JanazaAudioButtonState extends State<_JanazaAudioButton> {
+  static final FlutterTts _tts = FlutterTts();
+  bool _playing = false;
+
+  Future<void> _toggleAudio() async {
+    if (_playing) {
+      await _tts.stop();
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    setState(() => _playing = true);
+    try {
+      await _tts.stop();
+      await _tts.setLanguage('ar-SA');
+      await _tts.setSpeechRate(0.42);
+      await _tts.setPitch(1.0);
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.speak(widget.text);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Arabic voice is not available. Please install or enable an Arabic TTS voice in your device settings.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      onPressed: _toggleAudio,
+      icon: Icon(_playing ? Icons.stop_circle_outlined : Icons.volume_up_rounded, size: 18),
+      label: Text(_playing ? 'Stop audio' : 'Listen to Arabic'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: _janazaGold,
+        side: BorderSide(color: _janazaGold.withOpacity(.45)),
+        visualDensity: VisualDensity.compact,
+      ),
+    ),
+  );
 }
