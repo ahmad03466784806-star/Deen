@@ -401,8 +401,15 @@ class _TasbihPageState extends State<TasbihPage> {
   int count = 0;
   int target = 33;
   int completedRounds = 0;
+  int dailyCount = 0;
+  String dailyDate = '';
   String zikr = 'SubhanAllah';
   bool _ready = false;
+
+  String get _todayKey {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
@@ -417,6 +424,11 @@ class _TasbihPageState extends State<TasbihPage> {
       count = prefs.getInt('tasbih_count') ?? 0;
       target = prefs.getInt('tasbih_target') ?? 33;
       completedRounds = prefs.getInt('tasbih_completed_rounds') ?? 0;
+      dailyDate = prefs.getString('tasbih_daily_date') ?? _todayKey;
+      dailyCount = dailyDate == _todayKey
+          ? (prefs.getInt('tasbih_daily_count') ?? 0)
+          : 0;
+      dailyDate = _todayKey;
       zikr = prefs.getString('tasbih_zikr') ?? 'SubhanAllah';
       _ready = true;
     });
@@ -427,11 +439,18 @@ class _TasbihPageState extends State<TasbihPage> {
     await prefs.setInt('tasbih_count', count);
     await prefs.setInt('tasbih_target', target);
     await prefs.setInt('tasbih_completed_rounds', completedRounds);
+    await prefs.setInt('tasbih_daily_count', dailyCount);
+    await prefs.setString('tasbih_daily_date', dailyDate);
     await prefs.setString('tasbih_zikr', zikr);
   }
 
   void _increment() {
-    setState(() => count++);
+    setState(() {
+      count++;
+      dailyCount++;
+      dailyDate = _todayKey;
+    });
+    HapticFeedback.selectionClick();
     _saveProgress();
     if (count == target && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -477,6 +496,8 @@ class _TasbihPageState extends State<TasbihPage> {
       const SizedBox(height: 20),
       Text('$count', style: const TextStyle(fontSize: 76, color: cream, fontWeight: FontWeight.w300)),
       Text('Target: $target  •  Completed rounds: $completedRounds', style: TextStyle(color: cream.withOpacity(.65))),
+      const SizedBox(height: 6),
+      Text("Today's zikr: $dailyCount", style: const TextStyle(color: gold, fontSize: 13)),
       const SizedBox(height: 28),
       GestureDetector(onTap: _increment, child: Container(
         width: 190, height: 190, decoration: BoxDecoration(shape: BoxShape.circle,
