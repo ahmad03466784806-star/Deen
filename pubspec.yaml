@@ -29,6 +29,7 @@ dependencies:
   cross_file: ^0.3.5+2
   image_picker: ^1.2.1
   cryptography: ^2.7.0
+  pdf: ^3.11.3
 
 dev_dependencies:
   flutter_test:
