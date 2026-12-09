@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
@@ -15,6 +16,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:true_compass/true_compass.dart';
 import 'personal_file_storage.dart';
 import 'prayer_times_service.dart';
 import 'prayer_alarm_service.dart';
@@ -651,6 +653,11 @@ class _QiblaPageState extends State<QiblaPage> {
   double? _bearing;
   String? _error;
   bool _locating = false;
+  TrueCompass? _compass;
+  StreamSubscription<CompassHeading>? _compassSubscription;
+  double? _trueHeading;
+  bool _needsCalibration = false;
+  String? _compassStatus;
 
   @override
   void initState() {
@@ -694,6 +701,78 @@ class _QiblaPageState extends State<QiblaPage> {
     }
   }
 
+  Future<void> _startLiveCompass(double latitude, double longitude) async {
+    await _compassSubscription?.cancel();
+    await _compass?.dispose();
+    if (!mounted) return;
+    setState(() {
+      _trueHeading = null;
+      _needsCalibration = false;
+      _compassStatus = 'Checking compass sensor…';
+    });
+    final compass = TrueCompass(
+      options: CompassOptions(
+        location: CompassLocation(latitude: latitude, longitude: longitude),
+        smoothing: CompassSmoothing.circularAverage(window: 8),
+      ),
+    );
+    _compass = compass;
+    try {
+      var availability = await compass.checkAvailability();
+      if (availability == CompassAvailability.permissionRequired) {
+        if (mounted) {
+          setState(() => _compassStatus =
+              'Compass permission is required. Tap Enable live compass.');
+        }
+        return;
+      }
+      if (availability != CompassAvailability.available) {
+        if (mounted) setState(() =>
+            _compassStatus = 'Live compass is not available on this device.');
+        return;
+      }
+      _compassSubscription = compass.headings.listen(
+        (sample) {
+          if (!mounted) return;
+          setState(() {
+            _trueHeading = sample.trueHeading;
+            _needsCalibration = sample.needsCalibration;
+            _compassStatus = sample.trueHeading == null
+                ? 'True-north correction is unavailable; showing bearing only.'
+                : 'Live true-north compass • accuracy: ${sample.accuracy.name}';
+          });
+        },
+        onError: (Object error) {
+          if (mounted) setState(() =>
+              _compassStatus = 'Compass sensor error. Use the bearing value below.');
+        },
+      );
+    } catch (error) {
+      if (mounted) setState(() =>
+          _compassStatus = 'Live compass unavailable: $error');
+    }
+  }
+
+  Future<void> _enableLiveCompass() async {
+    final lat = double.tryParse(_latitude.text.trim());
+    final lon = double.tryParse(_longitude.text.trim());
+    if (lat == null || lon == null) return;
+    try {
+      final compass = _compass ?? TrueCompass(
+        options: CompassOptions(
+          location: CompassLocation(latitude: lat, longitude: lon),
+          smoothing: CompassSmoothing.circularAverage(window: 8),
+        ),
+      );
+      _compass = compass;
+      await compass.requestPermission();
+      await _startLiveCompass(lat, lon);
+    } catch (error) {
+      if (mounted) setState(() =>
+          _compassStatus = 'Compass permission was not granted: $error');
+    }
+  }
+
   void _calculate() {
     final lat = double.tryParse(_latitude.text.trim());
     final lon = double.tryParse(_longitude.text.trim());
@@ -707,10 +786,13 @@ class _QiblaPageState extends State<QiblaPage> {
       await prefs.setDouble('qibla_last_latitude', lat);
       await prefs.setDouble('qibla_last_longitude', lon);
     });
+    _startLiveCompass(lat, lon);
   }
 
   @override
   void dispose() {
+    _compassSubscription?.cancel();
+    _compass?.dispose();
     _latitude.dispose();
     _longitude.dispose();
     super.dispose();
@@ -746,16 +828,48 @@ class _QiblaPageState extends State<QiblaPage> {
         const SizedBox(height: 28),
         Center(child: SizedBox(width: 210, height: 210, child: Stack(alignment: Alignment.center, children: [
           Container(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gold, width: 2), color: deep2)),
-          const Positioned(top: 12, child: Text('N', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18))),
-          Transform.rotate(angle: _bearing! * math.pi / 180, child: const Icon(Icons.navigation, color: gold, size: 112)),
-          const Positioned(bottom: 12, child: Text('True North reference', style: TextStyle(color: cream, fontSize: 10))),
+          Positioned(
+            top: 12,
+            child: Transform.rotate(
+              angle: -(_trueHeading ?? 0) * math.pi / 180,
+              child: const Text('N', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+            ),
+          ),
+          Transform.rotate(
+            angle: (_bearing! - (_trueHeading ?? 0)) * math.pi / 180,
+            child: const Icon(Icons.navigation, color: gold, size: 112),
+          ),
+          Positioned(
+            bottom: 12,
+            child: Text(_trueHeading == null ? 'Bearing only' : 'Live compass',
+              style: const TextStyle(color: cream, fontSize: 10)),
+          ),
         ]))),
         const SizedBox(height: 18),
         Center(child: Text('${_bearing!.toStringAsFixed(1)}°', style: const TextStyle(color: gold, fontSize: 34, fontWeight: FontWeight.bold))),
         const Center(child: Text('Clockwise from true north', style: TextStyle(color: cream))),
+        if (_compassStatus != null) ...[
+          const SizedBox(height: 12),
+          Center(child: Text(_compassStatus!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: cream, fontSize: 12))),
+          if (_compassStatus!.contains('Tap Enable'))
+            TextButton.icon(
+              onPressed: _enableLiveCompass,
+              icon: const Icon(Icons.explore, color: gold),
+              label: const Text('Enable live compass'),
+            ),
+          if (_needsCalibration)
+            const Text('Compass calibration needed: move your phone in a figure-eight motion.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+          if (_trueHeading != null)
+            Center(child: Text('Phone heading: ${_trueHeading!.toStringAsFixed(1)}° true north',
+              style: const TextStyle(color: gold, fontSize: 12))),
+        ],
       ],
       const SizedBox(height: 18),
-      Text('Important: Yeh bearing calculation hai, live magnetic compass nahi. Phone compass ki calibration, magnetic declination aur nearby metal/electronics direction ko affect kar sakte hain. Namaz se pehle local masjid ya trusted Qibla tool se tasdeeq karein.',
+      Text('Live direction uses the phone sensor and an offline World Magnetic Model true-north correction. Nearby magnets, metal, phone cases and poor calibration can still affect readings. If no sensor is available, use the calculated bearing only. Confirm direction with a trusted local source before prayer.',
         style: TextStyle(color: cream.withOpacity(.62), fontSize: 11, height: 1.5)),
     ]),
   ));
