@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 9 December 2026 (local Community search and post management update)
+Last reviewed: 9 December 2026 (live Qibla compass and Community search update)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -15,7 +15,7 @@ This document distinguishes features that are present in the code from features 
 | Prayer alarms | Implemented in code | Scheduling and notification flow; physical-device and reboot/battery tests remain. |
 | Personal alarms | Implemented in code; device validation pending | Add/edit/delete, repeat days, full-screen intent request, ringing screen, 5-minute snooze and dismiss actions. Android lock-screen display and notification actions require physical-device verification. |
 | Tasbih | Implemented | Counter, target and progress saved locally. |
-| Qibla | Partial | Calculates bearing from GPS/manual coordinates. It is not yet a live sensor compass. |
+| Qibla | Implemented in code; device test pending | GPS/manual coordinates, live device heading, WMM2025 true-north correction, sensor availability and calibration guidance. Verify on the target phone; browsers need HTTPS and motion-sensor support. |
 | Islamic calendar | Implemented in code | Hijri month data is cached; local moon-sighting may differ. |
 | Six Kalimas, Ayatul Kursi and Durood-e-Ibrahimi | Text included | Continue source/pronunciation review. Darood audio auto-play on app launch is not yet implemented; a verified recording/source is required. |
 
@@ -74,15 +74,17 @@ This document distinguishes features that are present in the code from features 
 - Latest automated verification confirms the Web release build, but it does not replace physical Android testing. Firebase deployment remains manual until the service-account secret is configured.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
-## Current delivery gate (8 December 2026)
+## Current delivery gate (9 December 2026)
 
 - Multi-page scanner, manual cropper and encrypted PDF save are present in the app code. Automatic edge detection is not implemented.
 - Local Community now supports editing, deleting and searching posts; this remains single-device functionality and is not a cloud moderation or multi-user system.
+- Qibla now includes a live sensor compass with an offline WMM2025 true-north correction and a calculated-bearing fallback. Sensor accuracy and calibration still require a physical-phone check.
+- Qibla bearing math has dedicated tests for Lahore coordinates and invalid inputs.
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
-- CI run [48086805762](https://github.com/ahmad03466784806-star/Deen/actions/runs/48086805762) passed analysis, tests and web build for the scanner fixes. Newer documentation/privacy commits are being verified separately.
+- CI for the latest Community and Qibla changes is being verified; do not treat a queued/in-progress run as a pass. GitHub Actions now performs analysis, tests and Web build only; Firebase Hosting deployment remains manual by design.
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
-- Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, Qibla bearing and background Quran playback.
+- Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
 
 ## Next development order
 
