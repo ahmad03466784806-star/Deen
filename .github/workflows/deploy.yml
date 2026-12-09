@@ -1,4 +1,4 @@
-name: Build and deploy DEEN to Firebase Hosting
+name: Verify DEEN (analyze, test and web build)
 
 on:
   push:
@@ -34,13 +34,4 @@ jobs:
       - name: Build web
         run: flutter build web --release
 
-      - name: Deploy to Firebase Hosting
-        if: github.event_name != 'pull_request' && env.FIREBASE_SERVICE_ACCOUNT != ''
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB }}
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ env.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: deen-app-5baeb
-          channelId: live
+      # Hosting deployment is intentionally manual; this workflow only verifies the app.
