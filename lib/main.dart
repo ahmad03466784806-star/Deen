@@ -1612,6 +1612,65 @@ class _CommunityPageState extends State<CommunityPage> {
     super.dispose();
   }
 
+  void _editPost(int index) {
+    final editController = TextEditingController(text: posts[index]);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: deep2,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Edit post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(controller: editController, maxLines: 5, maxLength: 2000,
+            decoration: const InputDecoration(hintText: 'Share a beneficial reminder…')),
+          const SizedBox(height: 10),
+          FilledButton(onPressed: () {
+            final value = editController.text.trim();
+            if (value.isEmpty) return;
+            setState(() => posts[index] = value);
+            _saveCommunity();
+            Navigator.pop(sheetContext);
+          }, child: const Text('Save changes')),
+        ]),
+      ),
+    ).whenComplete(editController.dispose);
+  }
+
+  Future<void> _deletePost(int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: deep2,
+        title: const Text('Delete post?', style: TextStyle(color: cream)),
+        content: const Text('This post and its comments will be removed from this device.',
+          style: TextStyle(color: cream)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      posts.removeAt(index);
+      final nextLikes = <int>{};
+      for (final value in liked) {
+        if (value < index) nextLikes.add(value);
+        if (value > index) nextLikes.add(value - 1);
+      }
+      liked..clear()..addAll(nextLikes);
+      final nextComments = <int, List<String>>{};
+      comments.forEach((key, value) {
+        if (key < index) nextComments[key] = value;
+        if (key > index) nextComments[key - 1] = value;
+      });
+      comments..clear()..addAll(nextComments);
+    });
+    await _saveCommunity();
+  }
+
   void commentOn(int postIndex) {
     final input = TextEditingController();
     showModalBottomSheet(
@@ -1697,7 +1756,7 @@ class _CommunityPageState extends State<CommunityPage> {
   Widget build(BuildContext context) => DeenBackground(child: Scaffold(backgroundColor: Colors.transparent,
     floatingActionButton: FloatingActionButton(backgroundColor: gold, foregroundColor: deep, onPressed: compose, child: const Icon(Icons.edit)),
     body: Column(children: [
-      const PageHeader('Islamic Community', subtitle: 'Connect through beneficial content'),
+      const PageHeader('Islamic Community', subtitle: 'Local posts • saved on this device'),
       Expanded(child: !_loaded
         ? const Center(child: CircularProgressIndicator(color: gold))
         : posts.isEmpty
@@ -1705,7 +1764,19 @@ class _CommunityPageState extends State<CommunityPage> {
           : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: posts.length, itemBuilder: (_, i) => Padding(
         padding: const EdgeInsets.only(bottom: 12), child: DeenCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: const [CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)), SizedBox(width: 10),
-            Text('DEEN Member', style: TextStyle(color: cream, fontWeight: FontWeight.bold)), Spacer(), Icon(Icons.more_horiz, color: cream)]),
+            Expanded(child: Text('DEEN Member • This device', style: TextStyle(color: cream, fontWeight: FontWeight.bold))),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_horiz, color: cream),
+              color: deep2,
+              onSelected: (value) {
+                if (value == 'edit') _editPost(i);
+                if (value == 'delete') _deletePost(i);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit post')),
+                PopupMenuItem(value: 'delete', child: Text('Delete post')),
+              ],
+            )]),
           const SizedBox(height: 14), Text(posts[i], style: const TextStyle(color: cream, fontSize: 15)),
           const Divider(height: 24, color: Colors.white24),
           Row(children: [
