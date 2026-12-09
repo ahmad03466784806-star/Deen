@@ -1796,8 +1796,10 @@ class _CommunityPageState extends State<CommunityPage> {
               style: const TextStyle(color: cream)))
           : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: _visiblePostIndexes.length, itemBuilder: (_, visibleIndex) { final i = _visiblePostIndexes[visibleIndex]; return Padding(
         padding: const EdgeInsets.only(bottom: 12), child: DeenCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: const [CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)), SizedBox(width: 10),
-            Expanded(child: Text('DEEN Member • This device', style: TextStyle(color: cream, fontWeight: FontWeight.bold))),
+          Row(children: [
+            const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('DEEN Member • This device', style: TextStyle(color: cream, fontWeight: FontWeight.bold))),
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_horiz, color: cream),
               color: deep2,
