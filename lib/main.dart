@@ -620,6 +620,25 @@ class _TasbihPageState extends State<TasbihPage> {
   ));
 }
 
+/// Calculates the initial great-circle bearing from a location to the Kaaba,
+/// measured clockwise from true north.
+double calculateQiblaBearing(double latitude, double longitude) {
+  if (!latitude.isFinite || !longitude.isFinite ||
+      latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180) {
+    throw ArgumentError('Coordinates are outside valid latitude/longitude ranges.');
+  }
+  const kaabaLat = 21.4225;
+  const kaabaLon = 39.8262;
+  final phi1 = latitude * math.pi / 180;
+  final phi2 = kaabaLat * math.pi / 180;
+  final deltaLon = (kaabaLon - longitude) * math.pi / 180;
+  final y = math.sin(deltaLon) * math.cos(phi2);
+  final x = math.cos(phi1) * math.sin(phi2) -
+      math.sin(phi1) * math.cos(phi2) * math.cos(deltaLon);
+  return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
+}
+
 class QiblaPage extends StatefulWidget {
   const QiblaPage({super.key});
   @override
@@ -682,15 +701,7 @@ class _QiblaPageState extends State<QiblaPage> {
       setState(() { _error = 'Valid latitude (-90 to 90) and longitude (-180 to 180) enter karein.'; _bearing = null; });
       return;
     }
-    const kaabaLat = 21.4225;
-    const kaabaLon = 39.8262;
-    final phi1 = lat * math.pi / 180;
-    final phi2 = kaabaLat * math.pi / 180;
-    final deltaLon = (kaabaLon - lon) * math.pi / 180;
-    final y = math.sin(deltaLon) * math.cos(phi2);
-    final x = math.cos(phi1) * math.sin(phi2) -
-        math.sin(phi1) * math.cos(phi2) * math.cos(deltaLon);
-    final degrees = (math.atan2(y, x) * 180 / math.pi + 360) % 360;
+    final degrees = calculateQiblaBearing(lat, lon);
     setState(() { _bearing = degrees; _error = null; });
     SharedPreferences.getInstance().then((prefs) async {
       await prefs.setDouble('qibla_last_latitude', lat);
