@@ -1552,6 +1552,8 @@ class _CommunityPageState extends State<CommunityPage> {
     });
   }
   final controller = TextEditingController();
+  final searchController = TextEditingController();
+  String _searchQuery = '';
   final List<String> posts = ['Assalamu Alaikum! May Allah bless your day.', 'Reminder: Make time for Quran recitation today.'];
   final Set<int> liked = {};
   final Map<int, List<String>> comments = {};
@@ -1609,7 +1611,16 @@ class _CommunityPageState extends State<CommunityPage> {
   void dispose() {
     CommunityPage.localDataReset.removeListener(_handleLocalDataReset);
     controller.dispose();
+    searchController.dispose();
     super.dispose();
+  }
+
+  List<int> get _visiblePostIndexes {
+    final query = _searchQuery.trim().toLowerCase();
+    return [
+      for (var i = 0; i < posts.length; i++)
+        if (query.isEmpty || posts[i].toLowerCase().contains(query)) i,
+    ];
   }
 
   void _editPost(int index) {
@@ -1757,11 +1768,33 @@ class _CommunityPageState extends State<CommunityPage> {
     floatingActionButton: FloatingActionButton(backgroundColor: gold, foregroundColor: deep, onPressed: compose, child: const Icon(Icons.edit)),
     body: Column(children: [
       const PageHeader('Islamic Community', subtitle: 'Local posts • saved on this device'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+        child: TextField(
+          controller: searchController,
+          onChanged: (value) => setState(() => _searchQuery = value),
+          decoration: InputDecoration(
+            hintText: 'Search your posts…',
+            prefixIcon: const Icon(Icons.search, color: gold),
+            suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+              onPressed: () {
+                searchController.clear();
+                setState(() => _searchQuery = '');
+              },
+              icon: const Icon(Icons.close),
+            ),
+          ),
+        ),
+      ),
       Expanded(child: !_loaded
         ? const Center(child: CircularProgressIndicator(color: gold))
-        : posts.isEmpty
-          ? const Center(child: Text('Abhi koi post nahi. Pehli beneficial reminder share karein.', style: TextStyle(color: cream)))
-          : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: posts.length, itemBuilder: (_, i) => Padding(
+        : _visiblePostIndexes.isEmpty
+          ? Center(child: Text(
+              _searchQuery.trim().isEmpty
+                ? 'Abhi koi post nahi. Pehli beneficial reminder share karein.'
+                : 'No posts match your search.',
+              style: const TextStyle(color: cream)))
+          : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: _visiblePostIndexes.length, itemBuilder: (_, visibleIndex) { final i = _visiblePostIndexes[visibleIndex]; return Padding(
         padding: const EdgeInsets.only(bottom: 12), child: DeenCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: const [CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)), SizedBox(width: 10),
             Expanded(child: Text('DEEN Member • This device', style: TextStyle(color: cream, fontWeight: FontWeight.bold))),
@@ -1792,7 +1825,7 @@ class _CommunityPageState extends State<CommunityPage> {
               icon: const Icon(Icons.share_outlined, color: gold), label: const Text('Share')),
           ]),
         ])),
-      ))),
+      ); }),
     ]),
   ));
 }
