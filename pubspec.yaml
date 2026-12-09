@@ -31,6 +31,7 @@ dependencies:
   image_cropper: ^14.0.0
   cryptography: ^2.7.0
   pdf: ^3.11.3
+  true_compass: ^0.0.2
 
 dev_dependencies:
   flutter_test:
