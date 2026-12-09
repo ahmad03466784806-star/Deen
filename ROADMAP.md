@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 8 December 2026 (latest documentation and privacy review)
+Last reviewed: 9 December 2026 (local Community post management update)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -58,7 +58,8 @@ This document distinguishes features that are present in the code from features 
 
 | Feature | Status | Notes |
 |---|---|---|
-| Local posts, likes and comments | Partial | Current content is stored only on the same device. |
+| Local posts, likes and comments | Implemented locally | Posts, likes and comments persist on this device; there is no shared account or cloud sync. |
+| Local post management | Implemented in code | Authors can edit and delete local posts; deleting a post also keeps remaining like/comment indexes aligned. |
 | User accounts and profiles | Pending | Requires Firebase Authentication and profile model. |
 | Shared posts and comments | Backend rules prepared; app integration pending | Firestore rules enforce signed-in reads, owner-only post edits, author-bound comments/likes and report submission. Requires Firebase app configuration and UI integration. |
 | Image/video uploads | Pending | Requires Cloud Storage and moderation/size controls. |
@@ -76,6 +77,7 @@ This document distinguishes features that are present in the code from features 
 ## Current delivery gate (8 December 2026)
 
 - Multi-page scanner, manual cropper and encrypted PDF save are present in the app code. Automatic edge detection is not implemented.
+- Local Community now supports editing and deleting posts; this remains single-device functionality and is not a cloud moderation or multi-user system.
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
 - CI run [48086805762](https://github.com/ahmad03466784806-star/Deen/actions/runs/48086805762) passed analysis, tests and web build for the scanner fixes. Newer documentation/privacy commits are being verified separately.
