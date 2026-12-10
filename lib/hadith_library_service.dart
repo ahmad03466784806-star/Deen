@@ -247,12 +247,20 @@ class HadithLibraryService {
   }) async {
     final sections = book.sections.keys.toList()..sort();
     final total = sections.length;
-    var completed = 0;
+    var completed = await cachedSectionCount(book.id);
+    onProgress(completed.clamp(0, total), total);
     for (final section in sections) {
+      if (await isSectionCached(book.id, section)) continue;
       await loadSection(book.id, section);
       completed++;
       onProgress(completed, total);
     }
+  }
+
+  Future<bool> isSectionCached(String collection, int section) async {
+    final box = await _cacheBox();
+    final key = 'deen_hadith_${collection}_${section}_v1';
+    return box.containsKey(key);
   }
 
   Future<int> cachedSectionCount(String collection) async {
