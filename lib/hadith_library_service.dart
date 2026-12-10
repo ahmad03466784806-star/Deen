@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:hive_flutter/hive_flutter.dart';
+import 'hive_bootstrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _hadithBase =
@@ -77,9 +79,47 @@ class HadithLibraryService {
 
   static final HadithLibraryService instance = HadithLibraryService._();
   static const _catalogCacheKey = 'deen_hadith_catalog_v1';
+  static const _boxName = 'deen_hadith_library_v1';
+
+  Future<Box<String>> _openBox() async {
+    await HiveBootstrap.initialize();
+    if (Hive.isBoxOpen(_boxName)) return Hive.box<String>(_boxName);
+    return Hive.openBox<String>(_boxName);
+  }
+
+  /// Moves existing chapter/catalog cache entries out of SharedPreferences.
+  /// Legacy entries are removed only after the Hive copy has been flushed.
+  Future<Box<String>> _cacheBox() async {
+    final box = await _openBox();
+    if (box.get('legacy_migration_complete') == 'true') return box;
+    final prefs = await SharedPreferences.getInstance();
+    var migrated = false;
+    for (final key in prefs.getKeys()) {
+      if (key == _catalogCacheKey ||
+          (key.startsWith('deen_hadith_') && key.endsWith('_v1'))) {
+        final value = prefs.getString(key);
+        if (value != null && !box.containsKey(key)) {
+          await box.put(key, value);
+          migrated = true;
+        }
+      }
+    }
+    if (migrated) {
+      await box.flush();
+      for (final key in prefs.getKeys().toList()) {
+        if (key == _catalogCacheKey ||
+            (key.startsWith('deen_hadith_') && key.endsWith('_v1'))) {
+          await prefs.remove(key);
+        }
+      }
+    }
+    await box.put('legacy_migration_complete', 'true');
+    await box.flush();
+    return box;
+  }
 
   Future<Map<String, HadithBook>> loadBooks() async {
-    final prefs = await SharedPreferences.getInstance();
+    final box = await _cacheBox();
     try {
       final response = await http
           .get(Uri.parse('$_hadithBase/info.json'))
@@ -89,10 +129,10 @@ class HadithLibraryService {
       }
       final decoded = jsonDecode(utf8.decode(response.bodyBytes))
           as Map<String, dynamic>;
-      await prefs.setString(_catalogCacheKey, jsonEncode(decoded));
+      await box.put(_catalogCacheKey, jsonEncode(decoded));
       return _buildBooks(decoded);
     } catch (_) {
-      final cached = prefs.getString(_catalogCacheKey);
+      final cached = box.get(_catalogCacheKey);
       if (cached == null) rethrow;
       return _buildBooks(jsonDecode(cached) as Map<String, dynamic>);
     }
@@ -113,7 +153,7 @@ class HadithLibraryService {
     String collection,
     int sectionNumber,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
+    final box = await _cacheBox();
     final cacheKey = 'deen_hadith_${collection}_${sectionNumber}_v1';
     try {
       final editions = await Future.wait([
@@ -160,7 +200,7 @@ class HadithLibraryService {
             (hadiths.isEmpty ? 0 : hadiths.last.number),
         hadiths: hadiths,
       );
-      await prefs.setString(
+      await box.put(
         cacheKey,
         jsonEncode({
           'title': data.title,
@@ -178,7 +218,7 @@ class HadithLibraryService {
       );
       return data;
     } catch (_) {
-      final cached = prefs.getString(cacheKey);
+      final cached = box.get(cacheKey);
       if (cached == null) rethrow;
       final decoded = jsonDecode(cached) as Map<String, dynamic>;
       final rows = decoded['hadiths'] as List? ?? const [];
@@ -216,9 +256,10 @@ class HadithLibraryService {
   }
 
   Future<int> cachedSectionCount(String collection) async {
-    final prefs = await SharedPreferences.getInstance();
+    final box = await _cacheBox();
     final prefix = 'deen_hadith_${collection}_';
-    return prefs.getKeys()
+    return box.keys
+        .whereType<String>()
         .where((key) => key.startsWith(prefix) && key.endsWith('_v1'))
         .length;
   }
