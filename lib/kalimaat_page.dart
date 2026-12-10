@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 const _deep = Color(0xFF062F2D);
 const _deep2 = Color(0xFF0A403B);
@@ -78,7 +79,21 @@ class _SectionCard extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(color: _deep2, borderRadius: BorderRadius.circular(20), border: Border.all(color: _gold.withOpacity(.22))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: _gold, fontSize: 18, fontWeight: FontWeight.bold)),
+      Row(
+        children: [
+          Expanded(child: Text(title, style: const TextStyle(color: _gold, fontSize: 18, fontWeight: FontWeight.bold))),
+          IconButton(
+            tooltip: 'Copy Arabic and translations',
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: '$title\n$arabic\n\$urdu\n$english'));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Text copied')));
+              }
+            },
+            icon: const Icon(Icons.copy_rounded, color: _gold, size: 19),
+          ),
+        ],
+      ),
       const SizedBox(height: 3),
       Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
       const SizedBox(height: 14),
