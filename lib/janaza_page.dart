@@ -26,6 +26,8 @@ class JanazaPage extends StatelessWidget {
                   'char takbeerein hoti hain. Neeche aam Hanafi tareeqa diya gaya hai.',
             ),
             const SizedBox(height: 14),
+            const _JanazaVisualGuide(),
+            const SizedBox(height: 14),
             const _StepCard(
               number: '1',
               title: 'Pehli takbeer',
@@ -430,4 +432,90 @@ class _JanazaAudioButtonState extends State<_JanazaAudioButton> {
       ),
     ),
   );
+}
+
+
+/// A visual, non-figurative summary of the four-takbeer sequence.
+/// It deliberately avoids depicting the deceased or prescribing body positions.
+class _JanazaVisualGuide extends StatelessWidget {
+  const _JanazaVisualGuide();
+
+  static const _stages = <({String number, String title, String detail, IconData icon})>[
+    (number: '1', title: 'Pehli takbeer', detail: 'Haath bandh kar Sana', icon: Icons.front_hand_outlined),
+    (number: '2', title: 'Doosri takbeer', detail: 'Durood-e-Ibrahimi', icon: Icons.menu_book_rounded),
+    (number: '3', title: 'Teesri takbeer', detail: 'Mayyit ke liye dua', icon: Icons.volunteer_activism_outlined),
+    (number: '4', title: 'Chauthi takbeer', detail: 'Salam ke saath ikhtitam', icon: Icons.waving_hand_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0A403B),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _janazaGold.withOpacity(.32)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Visual step summary',
+                style: TextStyle(color: _janazaGold, fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 5),
+            Text('Char takbeerein — ruku aur sajda nahi.',
+                style: TextStyle(color: _janazaCream.withOpacity(.72), fontSize: 12)),
+            const SizedBox(height: 14),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _stages.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.48,
+              ),
+              itemBuilder: (context, index) {
+                final stage = _stages[index];
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _janazaDeep.withOpacity(.72),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _janazaGold.withOpacity(.18)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(children: [
+                        CircleAvatar(
+                          radius: 13,
+                          backgroundColor: _janazaGold,
+                          child: Text(stage.number,
+                              style: const TextStyle(color: _janazaDeep, fontWeight: FontWeight.bold)),
+                        ),
+                        const Spacer(),
+                        Icon(stage.icon, color: _janazaGold, size: 23),
+                      ]),
+                      const SizedBox(height: 8),
+                      Text(stage.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: _janazaCream, fontWeight: FontWeight.bold, fontSize: 13)),
+                      const SizedBox(height: 3),
+                      Text(stage.detail,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: _janazaCream.withOpacity(.68), fontSize: 11, height: 1.25)),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 9),
+            Text('Yeh sirf tartib ka visual khulasa hai; amali tareeqa neeche tafseel se diya gaya hai.',
+                style: TextStyle(color: _janazaCream.withOpacity(.58), fontSize: 11, height: 1.4)),
+          ],
+        ),
+      );
 }
