@@ -199,6 +199,30 @@ class HadithLibraryService {
     }
   }
 
+  /// Downloads every chapter of a selected collection and stores each
+  /// Arabic/Urdu/English chapter in the local cache for offline reading.
+  Future<void> downloadWholeBook(
+    HadithBook book, {
+    required void Function(int completed, int total) onProgress,
+  }) async {
+    final sections = book.sections.keys.toList()..sort();
+    final total = sections.length;
+    var completed = 0;
+    for (final section in sections) {
+      await loadSection(book.id, section);
+      completed++;
+      onProgress(completed, total);
+    }
+  }
+
+  Future<int> cachedSectionCount(String collection) async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefix = 'deen_hadith_${collection}_';
+    return prefs.getKeys()
+        .where((key) => key.startsWith(prefix) && key.endsWith('_v1'))
+        .length;
+  }
+
   Future<Map<String, dynamic>> _loadEdition(
     String language,
     String collection,
