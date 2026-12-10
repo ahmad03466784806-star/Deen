@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (CI verification, dua search and favourites)
+Last reviewed: 10 December 2026 (offline Quran storage migration and shared Hive initialization)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -25,7 +25,7 @@ This document distinguishes features that are present in the code from features 
 |---|---|---|
 | Arabic, Urdu and English reading | Implemented | Current translation labels and source information appear in the reader. |
 | Zoom, copy ayah, bookmarks and last-read position | Implemented | Stored locally on the device. |
-| Offline Quran text | Implemented in code | Download complete text/translations before going offline. |
+| Offline Quran text | Implemented in code | Complete Arabic, Urdu and English Surah cache now uses Hive/IndexedDB rather than the small SharedPreferences/localStorage quota; previous SharedPreferences cache is migrated once. Download complete text/translations before going offline. Device/browser storage quota still applies. |
 | Offline ayah audio download | Implemented in code | Downloaded ayah files are stored on-device. |
 | Background audio and Android media controls | Implemented in code | Shared audio service merged; real Android lock-screen, notification and battery behaviour still needs device testing. |
 | Continuous full-Surah/playlist playback | Implemented in code | Selecting an ayah builds a playlist from that ayah to the end of the current Surah; verify next-ayah transitions and background playback on a physical Android device. |
