@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const Color _deep = Color(0xFF062F2D);
 const Color _gold = Color(0xFFD9B66F);
 const Color _cream = Color(0xFFF4F0E6);
 
-class DuasPage extends StatelessWidget {
+class DuasPage extends StatefulWidget {
   const DuasPage({super.key});
 
   static const duas = <_DuaItem>[
     _DuaItem(
+      id: 'baqarah_201',
       title: 'Duniya aur Aakhirat ki bhalai',
       arabic: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
       transliteration: 'Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina adhaban-nar.',
@@ -17,6 +19,7 @@ class DuasPage extends StatelessWidget {
       source: 'Surah Al-Baqarah 2:201',
     ),
     _DuaItem(
+      id: 'taha_114',
       title: 'Ilm mein izafa',
       arabic: 'رَبِّ زِدْنِي عِلْمًا',
       transliteration: 'Rabbi zidni ilma.',
@@ -24,6 +27,7 @@ class DuasPage extends StatelessWidget {
       source: 'Surah Taha 20:114',
     ),
     _DuaItem(
+      id: 'ibrahim_41',
       title: 'Apne aur walidain ke liye maghfirat',
       arabic: 'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ',
       transliteration: 'Rabbanaghfir li wa liwalidayya wa lil-mu’minina yawma yaqumul-hisab.',
@@ -31,6 +35,7 @@ class DuasPage extends StatelessWidget {
       source: 'Surah Ibrahim 14:41',
     ),
     _DuaItem(
+      id: 'anbiya_87',
       title: 'Pareshani aur tangi mein dua',
       arabic: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
       transliteration: 'La ilaha illa Anta, subhanaka inni kuntu minaz-zalimin.',
@@ -38,6 +43,7 @@ class DuasPage extends StatelessWidget {
       source: 'Surah Al-Anbiya 21:87',
     ),
     _DuaItem(
+      id: 'fatihah_6',
       title: 'Hidayat aur taqwa',
       arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
       transliteration: 'Ihdinas-siratal-mustaqim.',
@@ -47,42 +53,151 @@ class DuasPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  State<DuasPage> createState() => _DuasPageState();
+}
+
+class _DuasPageState extends State<DuasPage> {
+  final TextEditingController _search = TextEditingController();
+  final Set<String> _favourites = <String>{};
+  bool _showFavouritesOnly = false;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavourites();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadFavourites() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _favourites
+        ..clear()
+        ..addAll(prefs.getStringList('dua_favourites') ?? const <String>[]);
+      _loading = false;
+    });
+  }
+
+  Future<void> _toggleFavourite(_DuaItem dua) async {
+    setState(() {
+      if (!_favourites.add(dua.id)) _favourites.remove(dua.id);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('dua_favourites', _favourites.toList());
+  }
+
+  List<_DuaItem> get _visibleDuas {
+    final query = _search.text.trim().toLowerCase();
+    return DuasPage.duas.where((dua) {
+      final matchesFavourite = !_showFavouritesOnly || _favourites.contains(dua.id);
+      final searchable = '${dua.title} ${dua.transliteration} ${dua.meaning} ${dua.source}'.toLowerCase();
+      return matchesFavourite && (query.isEmpty || searchable.contains(query));
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final duas = _visibleDuas;
+    return Scaffold(
+      backgroundColor: _deep,
+      appBar: AppBar(
+        title: const Text('Duas & Azkar'),
         backgroundColor: _deep,
-        appBar: AppBar(
-          title: const Text('Duas & Azkar'),
-          backgroundColor: _deep,
-          foregroundColor: _cream,
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(18),
-          children: [
-            const Text(
-              'Quran se muntakhib duaein',
-              style: TextStyle(color: _gold, fontSize: 20, fontWeight: FontWeight.bold),
+        foregroundColor: _cream,
+        actions: [
+          IconButton(
+            tooltip: _showFavouritesOnly ? 'Show all duas' : 'Show favourite duas',
+            onPressed: () => setState(() => _showFavouritesOnly = !_showFavouritesOnly),
+            icon: Icon(_showFavouritesOnly ? Icons.favorite : Icons.favorite_border, color: _gold),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: _gold))
+          : ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                const Text(
+                  'Quran se muntakhib duaein',
+                  style: TextStyle(color: _gold, fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Arabic matn, Roman transliteration aur asaan mafhoom ke saath. Favourite duas is device par save hoti hain.',
+                  style: TextStyle(color: _cream.withOpacity(.7)),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(color: _cream),
+                  decoration: InputDecoration(
+                    hintText: 'Dua, meaning ya Surah reference search karein',
+                    hintStyle: TextStyle(color: _cream.withOpacity(.48), fontSize: 12),
+                    prefixIcon: const Icon(Icons.search, color: _gold),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _search.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close, color: _cream),
+                          ),
+                    filled: true,
+                    fillColor: const Color(0xFF0A403B),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_showFavouritesOnly)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text('Favourite duas', style: TextStyle(color: _gold.withOpacity(.9), fontWeight: FontWeight.w600)),
+                  ),
+                if (duas.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 36),
+                    child: Center(
+                      child: Text(
+                        _showFavouritesOnly && _favourites.isEmpty
+                            ? 'Abhi koi favourite dua save nahi. Dil ke icon se dua favourite karein.'
+                            : 'Koi dua nahi mili. Search lafz tabdeel karein.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: _cream.withOpacity(.7), height: 1.5),
+                      ),
+                    ),
+                  ),
+                for (final dua in duas) ...[
+                  _DuaCard(
+                    dua: dua,
+                    isFavourite: _favourites.contains(dua.id),
+                    onFavourite: () => _toggleFavourite(dua),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Note: Roman transliteration sirf madad ke liye hai. Tajweed aur talaffuz seekhne ke liye Arabic matn kisi mustanad qari se parhein.',
+                  style: TextStyle(color: _cream.withOpacity(.6), fontSize: 12, height: 1.5),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Arabic matn, Roman transliteration aur asaan mafhoom ke saath.',
-              style: TextStyle(color: _cream.withOpacity(.7)),
-            ),
-            const SizedBox(height: 16),
-            for (final dua in duas) ...[
-              _DuaCard(dua: dua),
-              const SizedBox(height: 12),
-            ],
-            Text(
-              'Note: Roman transliteration sirf madad ke liye hai. Tajweed aur talaffuz seekhne ke liye Arabic matn kisi mustanad qari se parhein.',
-              style: TextStyle(color: _cream.withOpacity(.6), fontSize: 12, height: 1.5),
-            ),
-          ],
-        ),
-      );
+    );
+  }
 }
 
 class _DuaItem {
-  final String title, arabic, transliteration, meaning, source;
+  final String id, title, arabic, transliteration, meaning, source;
   const _DuaItem({
+    required this.id,
     required this.title,
     required this.arabic,
     required this.transliteration,
@@ -93,7 +208,9 @@ class _DuaItem {
 
 class _DuaCard extends StatelessWidget {
   final _DuaItem dua;
-  const _DuaCard({required this.dua});
+  final bool isFavourite;
+  final VoidCallback onFavourite;
+  const _DuaCard({required this.dua, required this.isFavourite, required this.onFavourite});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -107,6 +224,11 @@ class _DuaCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(dua.title, style: const TextStyle(color: _gold, fontSize: 17, fontWeight: FontWeight.bold))),
+              IconButton(
+                tooltip: isFavourite ? 'Remove favourite' : 'Save favourite',
+                onPressed: onFavourite,
+                icon: Icon(isFavourite ? Icons.favorite : Icons.favorite_border, color: _gold, size: 20),
+              ),
               IconButton(
                 tooltip: 'Copy dua',
                 onPressed: () async {
