@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:hive_flutter/hive_flutter.dart';
+import 'hive_bootstrap.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,7 +21,7 @@ class OfflineQuranService {
   static const _legacySurahPrefix = 'offline_quran_surah_v1_';
 
   Future<Box<String>> _openBox() async {
-    await Hive.initFlutter();
+    await HiveBootstrap.initialize();
     if (Hive.isBoxOpen(_boxName)) {
       return Hive.box<String>(_boxName);
     }
