@@ -20,12 +20,12 @@ DEEN is a Flutter Islamic app with a premium dark emerald, teal and gold interfa
 ## Current limitations
 
 - The Community is **not yet a shared social network**: Firebase Authentication, Firestore app integration, Cloud Storage uploads and moderation workflows remain to be connected.
-- Qibla currently calculates a direction from GPS/manual coordinates; it is not a live magnetic compass.
+- Qibla includes GPS/manual bearing calculation and a live device-heading compass with WMM2025 true-north correction; compass accuracy and calibration still require testing on the target phone.
 - The scanner provides manual crop and rotation; automatic page-edge detection is not implemented. Android and browser camera/crop flows need device testing.
 - Prayer times and alarms are implemented in code but require physical Android testing for permissions, timezone, notifications, battery restrictions and launcher widgets.
 - Quran text, bookmarks, reading progress and audio features are implemented in code; background playback and offline behaviour still need physical-device validation.
 - Full in-app Arabic, Urdu and English editions of Sahih al-Bukhari and Sahih Muslim are not embedded. Verified editions and translation permissions must be confirmed before importing complete texts.
-- Some Islamic content collections need further source and pronunciation review. Check local mosque timings and consult qualified scholars for detailed rulings.
+- Duas are currently a small Quran-sourced selection with verse references. Kalimas and Ayatul Kursi/Durood are included with explanatory references; pronunciation and source review should continue. Copy actions are available on these text cards. Check local mosque timings and consult qualified scholars for detailed rulings.
 - Zakat is an estimate only; nisab, lunar-year conditions and individual circumstances need qualified scholarly review.
 
 ## Islamic guidance
