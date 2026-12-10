@@ -650,7 +650,6 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
   bool _saveVisibleReadingPosition(ScrollNotification notification,
       List<HadithEntry> hadiths) {
     if (notification is! ScrollEndNotification) return false;
-    final viewportTop = notification.metrics.pixels;
     for (final hadith in hadiths) {
       final itemContext = _hadithKeys[hadith.number]?.currentContext;
       if (itemContext == null) continue;
@@ -755,29 +754,31 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
                   onNotification: (notification) =>
                       _saveVisibleReadingPosition(notification, hadiths),
                   child: ListView.builder(
-                  controller: _readingController,
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-                  itemCount: hadiths.length,
-                  itemBuilder: (context, index) {
-                    final hadith = hadiths[index];
-                    final hadithKey = _hadithKeys.putIfAbsent(
-                      hadith.number,
-                      () => GlobalKey(),
-                    );
-                    return _HadithCard(
-                      key: hadithKey,
-                      hadith: hadith,
-                      fontSize: _fontSize,
-                      showArabic: _showArabic,
-                      showUrdu: _showUrdu,
-                      showEnglish: _showEnglish,
-                      bookmarked: _bookmarks.contains('${widget.book.id}:${hadith.number}'),
-                      onBookmark: () => _toggleBookmark(hadith.number),
-                      onCopy: () => _copyHadith(hadith),
-                      onShare: () => _shareHadith(hadith),
-                    );
-                  },
-                ),
+                    controller: _readingController,
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                    itemCount: hadiths.length,
+                    itemBuilder: (context, index) {
+                      final hadith = hadiths[index];
+                      final hadithKey = _hadithKeys.putIfAbsent(
+                        hadith.number,
+                        () => GlobalKey(),
+                      );
+                      return _HadithCard(
+                        key: hadithKey,
+                        hadith: hadith,
+                        fontSize: _fontSize,
+                        showArabic: _showArabic,
+                        showUrdu: _showUrdu,
+                        showEnglish: _showEnglish,
+                        bookmarked: _bookmarks.contains(
+                          '${widget.book.id}:${hadith.number}',
+                        ),
+                        onBookmark: () => _toggleBookmark(hadith.number),
+                        onCopy: () => _copyHadith(hadith),
+                        onShare: () => _shareHadith(hadith),
+                      );
+                    },
+                  ),
                 ),
               ),
               Padding(
