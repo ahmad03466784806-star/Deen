@@ -146,6 +146,12 @@ class HadithLibraryService {
         result[id] = HadithBook.fromJson(id, value);
       }
     }
+    if (result.length != 2 ||
+        result.values.any((book) => book.sections.isEmpty)) {
+      throw const FormatException(
+        'The Hadith catalogue is incomplete or has no chapter metadata.',
+      );
+    }
     return result;
   }
 
@@ -165,6 +171,12 @@ class HadithLibraryService {
       const languages = ['ar', 'ur', 'en'];
       for (var i = 0; i < editions.length; i++) {
         final rows = editions[i]['hadiths'] as List? ?? const [];
+        if (rows.isEmpty) {
+          throw FormatException(
+            'Hadith edition ${const ['ara', 'urd', 'eng'][i]} '
+            'returned no entries for section $sectionNumber.',
+          );
+        }
         for (final row in rows) {
           final item = (row as Map).cast<String, dynamic>();
           final number = item['hadithnumber'] as int?;
@@ -183,6 +195,12 @@ class HadithLibraryService {
       final detail = (detailMap[sectionNumber.toString()] as Map?)
               ?.cast<String, dynamic>() ??
           {};
+      if (merged.isEmpty || !merged.values.any((texts) =>
+          (texts['ar'] ?? '').trim().isNotEmpty)) {
+        throw const FormatException(
+          'The Arabic Hadith text is missing for this section.',
+        );
+      }
       final hadiths = merged.entries
           .map((entry) => HadithEntry(
                 number: entry.key,
