@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (CI verification and text-copy controls)
+Last reviewed: 10 December 2026 (CI verification, dua search and favourites)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -70,7 +70,7 @@ This document distinguishes features that are present in the code from features 
 - Firebase Hosting is configured for the web build. Initial Firestore and Storage security-rule files are included; Authentication, Firestore and Storage still need console activation and FlutterFire app configuration.
 - Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
 - Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
-- GitHub Actions verification for commit `65beb57` completed successfully: dependency install, analysis, tests and Web release build all passed (run [48031824702](https://github.com/ahmad03466784806-star/Deen/actions/runs/48031824702)). The Firebase Hosting deploy step was skipped because the repository Actions secret `FIREBASE_SERVICE_ACCOUNT_DEEN_APP_5BAEB` is not available to that workflow; manual Firebase CLI deployment remains available.
+- GitHub Actions currently runs verification only: dependency install, analysis, tests and Web release build. Firebase Hosting deployment is intentionally manual and is not part of CI.
 - Latest automated verification confirms the Web release build, but it does not replace physical Android testing. Firebase deployment remains manual until the service-account secret is configured.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
@@ -82,7 +82,7 @@ This document distinguishes features that are present in the code from features 
 - Qibla bearing math has dedicated tests for Lahore coordinates and invalid inputs.
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
-- GitHub Actions runs 48316975729 and 48316996494 completed successfully: dependency install, analysis, tests and Web release build all passed. GitHub Actions performs verification only; Firebase Hosting deployment remains manual by design.
+- GitHub Actions run 48491320963 completed successfully after the dua search/favourites changes: dependency install, analysis, tests and Web release build all passed. GitHub Actions performs verification only; Firebase Hosting deployment remains manual by design.
 - Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards. Duas page now also has local favourites and text/reference search.
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
