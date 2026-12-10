@@ -34,7 +34,7 @@ This document distinguishes features that are present in the code from features 
 
 | Feature | Status | Notes |
 |---|---|---|
-| Duas & Azkar | Partial | Quranic duas include references; the full collection needs a wider source audit. |
+| Duas & Azkar | Improved; source expansion pending | Search by title, meaning, transliteration or Quran reference; save favourites locally; copy Arabic and meaning. Current five Quranic selections have verse references. Expand only after source and translation review. |
 | Janazah adult method and duas | Implemented in code | Hanafi procedure, full adult duas and links to hadith/fiqh sources. |
 | Janazah child duas | Implemented in code | Boy/girl forms included and labelled as Hanafi fiqh wording, not misrepresented as a direct Prophetic hadith. |
 | Janazah pictures/visual step guide | Pending | Current guide is text-based. |
@@ -83,7 +83,7 @@ This document distinguishes features that are present in the code from features 
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
 - GitHub Actions runs 48316975729 and 48316996494 completed successfully: dependency install, analysis, tests and Web release build all passed. GitHub Actions performs verification only; Firebase Hosting deployment remains manual by design.
-- Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards.
+- Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards. Duas page now also has local favourites and text/reference search.
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
 
