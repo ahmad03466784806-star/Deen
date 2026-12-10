@@ -38,7 +38,7 @@ This document distinguishes features that are present in the code from features 
 | Janazah adult method and duas | Implemented in code | Hanafi procedure, full adult duas and links to hadith/fiqh sources. |
 | Janazah child duas | Implemented in code | Boy/girl forms included and labelled as Hanafi fiqh wording, not misrepresented as a direct Prophetic hadith. |
 | Janazah visual step guide | Implemented as a non-figurative four-stage visual summary | It summarizes the takbeer sequence; detailed Hanafi instructions and duas remain in text. It is not a depiction of body positions. |
-| Deen ka Khazana | In-app reading and whole-book offline download implemented | Bukhari and Muslim chapters are fetched in-app in Arabic, Urdu and English; download-all progress and chapter cache are available. The chapter/catalog cache now uses Hive/IndexedDB with one-time migration from SharedPreferences to avoid browser localStorage quota pressure. The upstream API does not identify the Urdu translator in its metadata; scholarly text/edition proofreading and final attribution review remain required. |
+| Deen ka Khazana | In-app reading and whole-book offline download implemented | Bukhari and Muslim chapters are fetched in-app in Arabic, Urdu and English; download-all progress and chapter cache are available. The chapter/catalog cache uses Hive/IndexedDB with one-time migration from SharedPreferences. Whole-book downloads resume by skipping chapters already cached; the reader restores the last visible Hadith position when reopening a chapter. Catalog and language-edition responses are checked for missing data before being cached. The upstream API does not identify the Urdu translator in its metadata; scholarly text/edition proofreading and final attribution review remain required. |
 
 ## Personal Files
 
@@ -86,7 +86,7 @@ This document distinguishes features that are present in the code from features 
 - Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards. Duas page now also has local favourites and text/reference search.
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
-- Hadith whole-book cache has been moved from SharedPreferences into Hive/IndexedDB; existing catalog and chapter entries migrate once and are removed from the legacy store only after Hive flush succeeds.
+- Hadith whole-book cache has been moved from SharedPreferences into Hive/IndexedDB; existing catalog and chapter entries migrate once and are removed from the legacy store only after Hive flush succeeds. Offline whole-book downloads now resume by skipping cached chapters, and the reader saves/restores the last visible Hadith position. Catalog and all three language editions are validated before new cache entries are accepted.
 - Janazah visual test now checks repeated stage labels safely; a separate Hadith catalog metadata test covers section labels and hadith-number ranges.
 
 ## Next development order
