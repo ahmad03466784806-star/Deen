@@ -44,7 +44,7 @@ class DuasPage extends StatefulWidget {
     ),
     _DuaItem(
       id: 'fatihah_6',
-      title: 'Hidayat aur taqwa',
+      title: 'Hidayat ki dua',
       arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
       transliteration: 'Ihdinas-siratal-mustaqim.',
       meaning: 'Humein seedha raasta dikha.',
