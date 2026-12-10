@@ -511,21 +511,43 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
   bool _showUrdu = true;
   bool _showEnglish = true;
   bool _offlineSaved = false;
+  bool _didInitialJump = false;
+  int _resumeNumber = 0;
+  final ScrollController _readingController = ScrollController();
+  final Map<int, GlobalKey> _hadithKeys = {};
   double _fontSize = 24;
 
   Future<HadithSectionData> _loadSection() async {
-    final data = await HadithLibraryService.instance.loadSection(widget.book.id, widget.sectionNumber);
     final prefs = await SharedPreferences.getInstance();
+    final previousNumber = prefs.getInt('hadith_last_number') ?? 0;
+    final sameReadingPosition =
+        prefs.getString('hadith_last_book') == widget.book.id &&
+        prefs.getInt('hadith_last_section') == widget.sectionNumber;
+    final data = await HadithLibraryService.instance.loadSection(
+      widget.book.id,
+      widget.sectionNumber,
+    );
     if (mounted) {
+      _resumeNumber = widget.startNumber > 0
+          ? widget.startNumber
+          : (sameReadingPosition && previousNumber > 0
+              ? previousNumber
+              : (data.hadiths.isEmpty ? 0 : data.hadiths.first.number));
       await prefs.setString('hadith_last_book', widget.book.id);
       await prefs.setInt('hadith_last_section', widget.sectionNumber);
-      await prefs.setInt(
-        'hadith_last_number',
-        widget.startNumber > 0 ? widget.startNumber : (data.hadiths.isEmpty ? 0 : data.hadiths.first.number),
+      await prefs.setInt('hadith_last_number', _resumeNumber);
+      await prefs.setString(
+        'hadith_last_location',
+        widget.book.title + ' • Hadith ' + _resumeNumber.toString(),
       );
-      await prefs.setString('hadith_last_location', widget.book.title + ' • ' + data.title);
-      setState(() => _offlineSaved = true);
-      _loadBookmarks();
+      _offlineSaved = await HadithLibraryService.instance.isSectionCached(
+        widget.book.id,
+        widget.sectionNumber,
+      );
+      if (mounted) {
+        setState(() {});
+        _loadBookmarks();
+      }
     }
     return data;
   }
@@ -599,7 +621,50 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
   @override
   void dispose() {
     _search.dispose();
+    _readingController.dispose();
     super.dispose();
+  }
+
+  void _jumpToResumePosition(List<HadithEntry> hadiths) {
+    if (_didInitialJump || _resumeNumber <= 0) return;
+    final target = hadiths.firstWhere(
+      (item) => item.number >= _resumeNumber,
+      orElse: () => hadiths.isEmpty ? const HadithEntry(
+        number: 0, arabic: '', urdu: '', english: '',
+      ) : hadiths.last,
+    );
+    if (target.number == 0) return;
+    _didInitialJump = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final targetContext = _hadithKeys[target.number]?.currentContext;
+      if (targetContext != null && mounted) {
+        Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.05,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
+  bool _saveVisibleReadingPosition(ScrollNotification notification,
+      List<HadithEntry> hadiths) {
+    if (notification is! ScrollEndNotification) return false;
+    final viewportTop = notification.metrics.pixels;
+    for (final hadith in hadiths) {
+      final itemContext = _hadithKeys[hadith.number]?.currentContext;
+      if (itemContext == null) continue;
+      final renderObject = itemContext.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) continue;
+      final top = renderObject.localToGlobal(Offset.zero).dy;
+      final screenTop = MediaQuery.of(context).padding.top +
+          kToolbarHeight + 8;
+      if (top + renderObject.size.height > screenTop) {
+        _saveLastRead(hadith.number);
+        break;
+      }
+    }
+    return false;
   }
 
   @override
@@ -648,6 +713,7 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
               h.arabic.toLowerCase().contains(query) ||
               h.urdu.toLowerCase().contains(query) ||
               h.english.toLowerCase().contains(query)).toList();
+          if (query.isEmpty) _jumpToResumePosition(hadiths);
 
           return Column(
             children: [
@@ -685,13 +751,21 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: (notification) =>
+                      _saveVisibleReadingPosition(notification, hadiths),
+                  child: ListView.builder(
+                  controller: _readingController,
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
                   itemCount: hadiths.length,
                   itemBuilder: (context, index) {
                     final hadith = hadiths[index];
+                    final hadithKey = _hadithKeys.putIfAbsent(
+                      hadith.number,
+                      () => GlobalKey(),
+                    );
                     return _HadithCard(
-                      key: ValueKey(hadith.number),
+                      key: hadithKey,
                       hadith: hadith,
                       fontSize: _fontSize,
                       showArabic: _showArabic,
@@ -703,6 +777,7 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
                       onShare: () => _shareHadith(hadith),
                     );
                   },
+                ),
                 ),
               ),
               Padding(
