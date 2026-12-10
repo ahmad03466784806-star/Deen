@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (offline Quran storage, Janazah visual summary and Quranic dua expansion)
+Last reviewed: 10 December 2026 (Hadith whole-book offline download and content UI improvements)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -38,7 +38,7 @@ This document distinguishes features that are present in the code from features 
 | Janazah adult method and duas | Implemented in code | Hanafi procedure, full adult duas and links to hadith/fiqh sources. |
 | Janazah child duas | Implemented in code | Boy/girl forms included and labelled as Hanafi fiqh wording, not misrepresented as a direct Prophetic hadith. |
 | Janazah visual step guide | Implemented as a non-figurative four-stage visual summary | It summarizes the takbeer sequence; detailed Hanafi instructions and duas remain in text. It is not a depiction of body positions. |
-| Deen ka Khazana | Partial | Bukhari and Muslim collection links are present. Complete in-app Arabic + Urdu + English texts are not imported. Verified editions, translation rights/licensing and a stable data source/API must be confirmed first. |
+| Deen ka Khazana | In-app reading and whole-book offline download implemented | Bukhari and Muslim chapters are fetched in-app in Arabic, Urdu and English; each collection now has a progress-aware download-all option and chapter cache. The upstream API does not identify the Urdu translator in its metadata; scholarly text/edition proofreading and final attribution review remain required. |
 
 ## Personal Files
 
