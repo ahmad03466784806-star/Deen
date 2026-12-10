@@ -31,6 +31,7 @@ class OfflineQuranService {
   /// cache. Old entries are removed only after the Hive copy is flushed.
   Future<Box<String>> _boxWithLegacyMigration() async {
     final box = await _openBox();
+    if (box.get('legacy_migration_complete') == 'true') return box;
     final prefs = await SharedPreferences.getInstance();
     var migrated = false;
 
@@ -57,6 +58,8 @@ class OfflineQuranService {
         await prefs.remove('$_legacySurahPrefix$number');
       }
     }
+    await box.put('legacy_migration_complete', 'true');
+    await box.flush();
     return box;
   }
 
