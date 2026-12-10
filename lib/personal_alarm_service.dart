@@ -18,14 +18,34 @@ class DeenAlarm {
   final List<int> weekdays;
   final bool enabled;
   Map<String, dynamic> toJson() => {'id': id, 'label': label, 'hour': hour, 'minute': minute, 'weekdays': weekdays, 'enabled': enabled};
-  factory DeenAlarm.fromJson(Map<String, dynamic> json) => DeenAlarm(
-    id: json['id'] as int,
-    label: json['label'] as String? ?? 'Alarm',
-    hour: json['hour'] as int,
-    minute: json['minute'] as int,
-    weekdays: List<int>.from(json['weekdays'] as List? ?? const []),
-    enabled: json['enabled'] as bool? ?? true,
-  );
+  factory DeenAlarm.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final hour = json['hour'];
+    final minute = json['minute'];
+    final rawWeekdays = json['weekdays'] as List? ?? const [];
+    final weekdays = rawWeekdays.map((value) {
+      if (value is! int || value < DateTime.monday ||
+          value > DateTime.sunday) {
+        throw const FormatException('Alarm contains an invalid weekday.');
+      }
+      return value;
+    }).toSet().toList()..sort();
+    final label = (json['label'] as String? ?? 'Alarm').trim();
+    if (id is! int || id < 0 || hour is! int || hour < 0 || hour > 23 ||
+        minute is! int || minute < 0 || minute > 59 ||
+        label.isEmpty || label.length > 60 ||
+        (json['enabled'] != null && json['enabled'] is! bool)) {
+      throw const FormatException('Alarm settings are invalid.');
+    }
+    return DeenAlarm(
+      id: id,
+      label: label,
+      hour: hour,
+      minute: minute,
+      weekdays: weekdays,
+      enabled: json['enabled'] as bool? ?? true,
+    );
+  }
   DeenAlarm copyWith({String? label, int? hour, int? minute, List<int>? weekdays, bool? enabled}) => DeenAlarm(
     id: id, label: label ?? this.label, hour: hour ?? this.hour, minute: minute ?? this.minute,
     weekdays: weekdays ?? this.weekdays, enabled: enabled ?? this.enabled,
@@ -154,14 +174,32 @@ class PersonalAlarmService {
   }
 
   Future<List<DeenAlarm>> getAlarms() async {
-    final raw = (await SharedPreferences.getInstance()).getString(_key);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
     if (raw == null) return [];
     try {
-      final list = jsonDecode(raw) as List;
-      final alarms = list.map((item) => DeenAlarm.fromJson(Map<String, dynamic>.from(item as Map))).toList();
-      alarms.sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      final alarms = <DeenAlarm>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        try {
+          alarms.add(DeenAlarm.fromJson(Map<String, dynamic>.from(item)));
+        } on FormatException {
+          // Keep valid alarms even if one saved record is damaged.
+        } on TypeError {
+          // Ignore only the malformed record.
+        }
+      }
+      alarms.sort((a, b) =>
+          (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
+      if (alarms.length != decoded.length) {
+        await _saveAll(alarms);
+      }
       return alarms;
-    } catch (_) {
+    } on FormatException {
+      return [];
+    } on TypeError {
       return [];
     }
   }
