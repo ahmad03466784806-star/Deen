@@ -120,6 +120,10 @@ class HadithLibraryService {
 
   Future<Map<String, HadithBook>> loadBooks() async {
     final box = await _cacheBox();
+    final cached = box.get(_catalogCacheKey);
+    if (cached != null) {
+      return _buildBooks(jsonDecode(cached) as Map<String, dynamic>);
+    }
     try {
       final response = await http
           .get(Uri.parse('$_hadithBase/info.json'))
@@ -132,7 +136,6 @@ class HadithLibraryService {
       await box.put(_catalogCacheKey, jsonEncode(decoded));
       return _buildBooks(decoded);
     } catch (_) {
-      final cached = box.get(_catalogCacheKey);
       if (cached == null) rethrow;
       return _buildBooks(jsonDecode(cached) as Map<String, dynamic>);
     }
@@ -161,6 +164,8 @@ class HadithLibraryService {
   ) async {
     final box = await _cacheBox();
     final cacheKey = 'deen_hadith_${collection}_${sectionNumber}_v1';
+    final cached = box.get(cacheKey);
+    if (cached != null) return _decodeCachedSection(cached);
     try {
       final editions = await Future.wait([
         _loadEdition('ara', collection, sectionNumber),
@@ -236,25 +241,28 @@ class HadithLibraryService {
       );
       return data;
     } catch (_) {
-      final cached = box.get(cacheKey);
       if (cached == null) rethrow;
-      final decoded = jsonDecode(cached) as Map<String, dynamic>;
-      final rows = decoded['hadiths'] as List? ?? const [];
-      return HadithSectionData(
-        title: decoded['title'] as String? ?? '',
-        firstNumber: decoded['first'] as int? ?? 0,
-        lastNumber: decoded['last'] as int? ?? 0,
-        hadiths: rows.map((row) {
-          final item = (row as Map).cast<String, dynamic>();
-          return HadithEntry(
-            number: item['number'] as int,
-            arabic: item['ar'] as String? ?? '',
-            urdu: item['ur'] as String? ?? '',
-            english: item['en'] as String? ?? '',
-          );
-        }).toList(),
-      );
+      return _decodeCachedSection(cached);
     }
+  }
+
+  HadithSectionData _decodeCachedSection(String cached) {
+    final decoded = jsonDecode(cached) as Map<String, dynamic>;
+    final rows = decoded['hadiths'] as List? ?? const [];
+    return HadithSectionData(
+      title: decoded['title'] as String? ?? '',
+      firstNumber: decoded['first'] as int? ?? 0,
+      lastNumber: decoded['last'] as int? ?? 0,
+      hadiths: rows.map((row) {
+        final item = (row as Map).cast<String, dynamic>();
+        return HadithEntry(
+          number: item['number'] as int,
+          arabic: item['ar'] as String? ?? '',
+          urdu: item['ur'] as String? ?? '',
+          english: item['en'] as String? ?? '',
+        );
+      }).toList(),
+    );
   }
 
   /// Downloads every chapter of a selected collection and stores each
