@@ -5,8 +5,8 @@ import 'package:deen/janaza_page.dart';
 void main() {
   testWidgets('Janazah page shows the four-stage visual summary',
       (WidgetTester tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 1600));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
