@@ -50,6 +50,46 @@ class DuasPage extends StatefulWidget {
       meaning: 'Humein seedha raasta dikha.',
       source: 'Surah Al-Fatihah 1:6',
     ),
+    _DuaItem(
+      id: 'araf_23',
+      title: 'Tauba aur maghfirat',
+      arabic: 'رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ',
+      transliteration: 'Rabbana zalamna anfusana wa illam taghfir lana wa tarhamna lanakunanna minal-khasirin.',
+      meaning: 'Aye hamare Rabb! Hum ne apni jaanon par zulm kiya; agar Tu humein na bakhshe aur hum par rahm na farmaye to hum nuqsan uthane walon mein ho jayenge.',
+      source: 'Surah Al-Araf 7:23',
+    ),
+    _DuaItem(
+      id: 'isra_24',
+      title: 'Walidain ke liye rahmat',
+      arabic: 'رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
+      transliteration: 'Rabbir-hamhuma kama rabbayani saghira.',
+      meaning: 'Aye mere Rabb! Mere walidain par rahm farma, jis tarah unhon ne bachpan mein meri parwarish ki.',
+      source: 'Surah Al-Isra 17:24',
+    ),
+    _DuaItem(
+      id: 'qasas_24',
+      title: 'Allah ki khair ka mohtaj hona',
+      arabic: 'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ',
+      transliteration: 'Rabbi inni lima anzalta ilayya min khayrin faqir.',
+      meaning: 'Aye mere Rabb! Jo bhi bhalai Tu meri taraf nazil farmaye, main us ka mohtaj hoon.',
+      source: 'Surah Al-Qasas 28:24',
+    ),
+    _DuaItem(
+      id: 'ibrahim_40',
+      title: 'Namaz qayam rakhne ki dua',
+      arabic: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي رَبَّنَا وَتَقَبَّلْ دُعَاءِ',
+      transliteration: 'Rabbij-alni muqimas-salati wa min dhurriyati rabbana wa taqabbal dua.',
+      meaning: 'Aye mere Rabb! Mujhe aur meri aulaad mein se bhi namaz qayam rakhne wala bana. Aye hamare Rabb! Meri dua qubool farma.',
+      source: 'Surah Ibrahim 14:40',
+    ),
+    _DuaItem(
+      id: 'hashr_10',
+      title: 'Pehle momineen ke liye dua',
+      arabic: 'رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِلَّذِينَ آمَنُوا رَبَّنَا إِنَّكَ رَءُوفٌ رَحِيمٌ',
+      transliteration: 'Rabbanaghfir lana wa li-ikhwaninalladhina sabaquna bil-imani wa la taj-al fi qulubina ghillan lilladhina amanu rabbana innaka raufur-rahim.',
+      meaning: 'Aye hamare Rabb! Humein aur hamare un bhaiyon ko bakhsh de jo iman mein hum se pehle guzar gaye, aur hamare dilon mein iman walon ke liye kina na rakh. Aye hamare Rabb! Beshak Tu nihayat shafeeq, meherban hai.',
+      source: 'Surah Al-Hashr 59:10',
+    ),
   ];
 
   @override
