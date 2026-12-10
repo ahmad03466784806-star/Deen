@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 const Color _deep = Color(0xFF062F2D);
 const Color _gold = Color(0xFFD9B66F);
@@ -103,7 +104,21 @@ class _DuaCard extends StatelessWidget {
           border: Border.all(color: _gold.withOpacity(.22)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(dua.title, style: const TextStyle(color: _gold, fontSize: 17, fontWeight: FontWeight.bold)),
+          Row(
+            children: [
+              Expanded(child: Text(dua.title, style: const TextStyle(color: _gold, fontSize: 17, fontWeight: FontWeight.bold))),
+              IconButton(
+                tooltip: 'Copy dua',
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: '${dua.arabic}\n${dua.transliteration}\n${dua.meaning}\n${dua.source}'));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dua copied')));
+                  }
+                },
+                icon: const Icon(Icons.copy_rounded, color: _gold, size: 19),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
           Directionality(
             textDirection: TextDirection.rtl,
