@@ -85,7 +85,7 @@ class _SectionCard extends StatelessWidget {
           IconButton(
             tooltip: 'Copy Arabic and translations',
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: '$title\n$arabic\n\$urdu\n$english'));
+              await Clipboard.setData(ClipboardData(text: '$title\n$arabic\n$urdu\n$english'));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Text copied')));
               }
