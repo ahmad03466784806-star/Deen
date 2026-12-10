@@ -281,11 +281,55 @@ class HadithBookPage extends StatefulWidget {
 class _HadithBookPageState extends State<HadithBookPage> {
   final _search = TextEditingController();
   String _lastRead = '';
+  bool _downloadingBook = false;
+  int _downloadedSections = 0;
+  int _totalSections = 0;
+  int _cachedSections = 0;
 
   @override
   void initState() {
     super.initState();
     _loadLastRead();
+    _loadOfflineStatus();
+  }
+
+  Future<void> _loadOfflineStatus() async {
+    final count = await HadithLibraryService.instance.cachedSectionCount(widget.book.id);
+    if (mounted) setState(() => _cachedSections = count);
+  }
+
+  Future<void> _downloadBookOffline() async {
+    if (_downloadingBook) return;
+    setState(() {
+      _downloadingBook = true;
+      _downloadedSections = 0;
+      _totalSections = widget.book.sections.length;
+    });
+    try {
+      await HadithLibraryService.instance.downloadWholeBook(
+        widget.book,
+        onProgress: (completed, total) {
+          if (mounted) setState(() {
+            _downloadedSections = completed;
+            _totalSections = total;
+          });
+        },
+      );
+      if (mounted) {
+        setState(() => _cachedSections = _totalSections);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Collection ke tamam chapters offline save ho gaye.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Download mukammal nahi hua. Internet check karein aur dobara koshish karein. $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloadingBook = false);
+    }
   }
 
   Future<void> _loadLastRead() async {
@@ -349,6 +393,55 @@ class _HadithBookPageState extends State<HadithBookPage> {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+            child: Card(
+              color: _green,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(Icons.download_for_offline_outlined, color: _gold),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'Offline chapters: $_cachedSections / ${widget.book.sections.length}',
+                          style: const TextStyle(color: _cream, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ]),
+                    if (_downloadingBook) ...[
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(
+                        value: _totalSections == 0 ? null : _downloadedSections / _totalSections,
+                        color: _gold,
+                        backgroundColor: Colors.white12,
+                      ),
+                      const SizedBox(height: 5),
+                      Text('Downloading $_downloadedSections / $_totalSections chapters',
+                          style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                    const SizedBox(height: 9),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _downloadingBook ? null : _downloadBookOffline,
+                        icon: Icon(_downloadingBook ? Icons.downloading : Icons.download),
+                        label: Text(_downloadingBook ? 'Downloading…' : 'Download complete book for offline reading'),
+                        style: OutlinedButton.styleFrom(foregroundColor: _gold),
+                      ),
+                    ),
+                    const Text(
+                      'Arabic, Urdu aur English chapters is device par cache honge. Storage aur internet ki zaroorat hogi.',
+                      style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: TextField(
