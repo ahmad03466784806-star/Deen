@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'hive_bootstrap.dart';
 
 /// Encrypted, cross-platform local storage for Personal Files.
 ///
@@ -18,7 +19,7 @@ class PersonalFileStorage {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static Future<void> initialize() async {
-    await Hive.initFlutter();
+    await HiveBootstrap.initialize();
 
     final encryptedBoxExists = await Hive.boxExists(_boxName);
     var encodedKey = await _secureStorage.read(key: _keyName);
