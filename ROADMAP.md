@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (offline Quran storage migration and shared Hive initialization)
+Last reviewed: 10 December 2026 (offline Quran storage, Janazah visual summary and Quranic dua expansion)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -34,10 +34,10 @@ This document distinguishes features that are present in the code from features 
 
 | Feature | Status | Notes |
 |---|---|---|
-| Duas & Azkar | Improved; source expansion pending | Search by title, meaning, transliteration or Quran reference; save favourites locally; copy Arabic and meaning. Current five Quranic selections have verse references. Expand only after source and translation review. |
+| Duas & Azkar | Expanded | Search by title, meaning, transliteration or Quran reference; save favourites locally; copy Arabic and meaning. Ten Quranic selections now include verse references. Continue review of transliteration and translations. |
 | Janazah adult method and duas | Implemented in code | Hanafi procedure, full adult duas and links to hadith/fiqh sources. |
 | Janazah child duas | Implemented in code | Boy/girl forms included and labelled as Hanafi fiqh wording, not misrepresented as a direct Prophetic hadith. |
-| Janazah pictures/visual step guide | Pending | Current guide is text-based. |
+| Janazah visual step guide | Implemented as a non-figurative four-stage visual summary | It summarizes the takbeer sequence; detailed Hanafi instructions and duas remain in text. It is not a depiction of body positions. |
 | Deen ka Khazana | Partial | Bukhari and Muslim collection links are present. Complete in-app Arabic + Urdu + English texts are not imported. Verified editions, translation rights/licensing and a stable data source/API must be confirmed first. |
 
 ## Personal Files
