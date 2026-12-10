@@ -24,7 +24,7 @@ DEEN is a Flutter Islamic app with a premium dark emerald, teal and gold interfa
 - The scanner provides manual crop and rotation; automatic page-edge detection is not implemented. Android and browser camera/crop flows need device testing.
 - Prayer times and alarms are implemented in code but require physical Android testing for permissions, timezone, notifications, battery restrictions and launcher widgets.
 - Quran text, bookmarks, reading progress and audio features are implemented in code; background playback and offline behaviour still need physical-device validation.
-- Full in-app Arabic, Urdu and English editions of Sahih al-Bukhari and Sahih Muslim are not embedded. Verified editions and translation permissions must be confirmed before importing complete texts.
+- Sahih al-Bukhari and Sahih Muslim are read in-app from the Hadith API in Arabic, Urdu and English, with whole-book offline download and reading-position restore. The books are downloaded into local storage rather than bundled in the app. The API metadata does not identify the Urdu translator, and edition provenance/licensing and scholarly proofreading still need confirmation; do not treat the Urdu attribution as verified.
 - Duas are currently a small Quran-sourced selection with verse references. Kalimas and Ayatul Kursi/Durood are included with explanatory references; pronunciation and source review should continue. Copy actions are available on these text cards. Check local mosque timings and consult qualified scholars for detailed rulings.
 - Zakat is an estimate only; nisab, lunar-year conditions and individual circumstances need qualified scholarly review.
 
