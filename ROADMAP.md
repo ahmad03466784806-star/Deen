@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (Hadith whole-book offline download and content UI improvements)
+Last reviewed: 10 December 2026 (Hadith offline improvements and personal alarm recovery fixes)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -71,10 +71,10 @@ This document distinguishes features that are present in the code from features 
 - Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
 - Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
 - GitHub Actions currently runs verification only: dependency install, analysis, tests and Web release build. Firebase Hosting deployment is intentionally manual and is not part of CI.
-- Automated verification is being rerun after the latest test and Hadith-cache changes. Do not treat the Web release build as confirmed until the newest Actions run succeeds; this does not replace physical Android testing. Firebase deployment remains manual.
+- GitHub Actions run 48498807470 completed successfully after the Hadith cache and reader updates (analysis, tests and Web release build). Personal-alarm fallback and saved-record validation changes are now in later commits; their newest Actions runs are still in progress and must pass before those changes are called verified. This does not replace physical Android testing. Firebase deployment remains manual.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
-## Current delivery gate (10 December 2026; verification in progress)
+## Current delivery gate (10 December 2026; verification in progress after alarm fixes)
 
 - Multi-page scanner, manual cropper and encrypted PDF save are present in the app code. Automatic edge detection is not implemented.
 - Local Community now supports editing, deleting and searching posts; this remains single-device functionality and is not a cloud moderation or multi-user system.
@@ -87,6 +87,7 @@ This document distinguishes features that are present in the code from features 
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
 - Hadith whole-book cache has been moved from SharedPreferences into Hive/IndexedDB; existing catalog and chapter entries migrate once and are removed from the legacy store only after Hive flush succeeds. Offline whole-book downloads now resume by skipping cached chapters, and the reader saves/restores the last visible Hadith position. Catalog and all three language editions are validated before new cache entries are accepted.
+- Personal alarm scheduling now preserves the notification payload when exact-alarm scheduling falls back to inexact scheduling, so the ringing/snooze/dismiss flow can still identify the alarm. Saved alarm records are validated and malformed entries are skipped without discarding other valid alarms. Unit tests cover valid times, weekday normalization and invalid records.
 - Janazah visual test now checks repeated stage labels safely; a separate Hadith catalog metadata test covers section labels and hadith-number ranges.
 
 ## Next development order
