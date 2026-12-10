@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 9 December 2026 (live Qibla compass and Community search update)
+Last reviewed: 10 December 2026 (CI verification and text-copy controls)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -74,7 +74,7 @@ This document distinguishes features that are present in the code from features 
 - Latest automated verification confirms the Web release build, but it does not replace physical Android testing. Firebase deployment remains manual until the service-account secret is configured.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
-## Current delivery gate (9 December 2026)
+## Current delivery gate (10 December 2026)
 
 - Multi-page scanner, manual cropper and encrypted PDF save are present in the app code. Automatic edge detection is not implemented.
 - Local Community now supports editing, deleting and searching posts; this remains single-device functionality and is not a cloud moderation or multi-user system.
@@ -82,13 +82,14 @@ This document distinguishes features that are present in the code from features 
 - Qibla bearing math has dedicated tests for Lahore coordinates and invalid inputs.
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
-- CI for the latest Community and Qibla changes is being verified; do not treat a queued/in-progress run as a pass. GitHub Actions now performs analysis, tests and Web build only; Firebase Hosting deployment remains manual by design.
+- GitHub Actions runs 48316975729 and 48316996494 completed successfully: dependency install, analysis, tests and Web release build all passed. GitHub Actions performs verification only; Firebase Hosting deployment remains manual by design.
+- Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards.
 - No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
 
 ## Next development order
 
-1. Finish source review for Duas, Kalimas, Janazah and prayer guidance.
+1. Continue scholarly/source and pronunciation review for Duas, Kalimas, Janazah and prayer guidance; expand the small Quranic-dua collection with traceable references.
 2. Test prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets and Quran background playback on the target Android phone.
 3. Validate encrypted Hive storage, multi-page crop scanning and encrypted backup restore with large files on Android and web.
 4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
