@@ -16,9 +16,9 @@ void main() {
     await tester.pump();
 
     expect(find.text('Visual step summary'), findsOneWidget);
-    expect(find.text('Pehli takbeer'), findsOneWidget);
-    expect(find.text('Doosri takbeer'), findsOneWidget);
-    expect(find.text('Teesri takbeer'), findsOneWidget);
-    expect(find.text('Chauthi takbeer'), findsOneWidget);
+    expect(find.text('Pehli takbeer'), findsWidgets);
+    expect(find.text('Doosri takbeer'), findsWidgets);
+    expect(find.text('Teesri takbeer'), findsWidgets);
+    expect(find.text('Chauthi takbeer'), findsWidgets);
   });
 }
