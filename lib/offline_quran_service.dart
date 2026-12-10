@@ -1,20 +1,68 @@
 import 'dart:convert';
 
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Stores Quran text and the selected translations on the device.
-/// The same cache works on Android and Flutter web via SharedPreferences.
+/// Stores the complete Quran text and selected translations in Hive.
+///
+/// Hive uses native local storage on Android and IndexedDB on the web, avoiding
+/// the small per-origin localStorage quota that can be hit by SharedPreferences
+/// when all 114 Surahs and three text editions are downloaded.
 class OfflineQuranService {
   OfflineQuranService._();
   static final OfflineQuranService instance = OfflineQuranService._();
 
-  static const _surahListKey = 'offline_quran_surah_list_v1';
-  static const _surahPrefix = 'offline_quran_surah_v1_';
+  static const _boxName = 'deen_offline_quran_v1';
+  static const _surahListKey = 'surah_list';
+  static const _surahPrefix = 'surah_';
+  static const _legacySurahListKey = 'offline_quran_surah_list_v1';
+  static const _legacySurahPrefix = 'offline_quran_surah_v1_';
+
+  Future<Box<String>> _openBox() async {
+    await Hive.initFlutter();
+    if (Hive.isBoxOpen(_boxName)) {
+      return Hive.box<String>(_boxName);
+    }
+    return Hive.openBox<String>(_boxName);
+  }
+
+  /// One-time, non-destructive migration from the earlier SharedPreferences
+  /// cache. Old entries are removed only after the Hive copy is flushed.
+  Future<Box<String>> _boxWithLegacyMigration() async {
+    final box = await _openBox();
+    final prefs = await SharedPreferences.getInstance();
+    var migrated = false;
+
+    final legacyList = prefs.getString(_legacySurahListKey);
+    if (!box.containsKey(_surahListKey) && legacyList != null) {
+      await box.put(_surahListKey, legacyList);
+      migrated = true;
+    }
+
+    for (var number = 1; number <= 114; number++) {
+      final legacyKey = '$_legacySurahPrefix$number';
+      final value = prefs.getString(legacyKey);
+      final key = '$_surahPrefix$number';
+      if (!box.containsKey(key) && value != null) {
+        await box.put(key, value);
+        migrated = true;
+      }
+    }
+
+    if (migrated) {
+      await box.flush();
+      await prefs.remove(_legacySurahListKey);
+      for (var number = 1; number <= 114; number++) {
+        await prefs.remove('$_legacySurahPrefix$number');
+      }
+    }
+    return box;
+  }
 
   Future<List<dynamic>> loadSurahList() async {
-    final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString(_surahListKey);
+    final box = await _boxWithLegacyMigration();
+    final existing = box.get(_surahListKey);
     if (existing != null) return jsonDecode(existing) as List<dynamic>;
     try {
       final response = await http
@@ -28,19 +76,22 @@ class OfflineQuranService {
         throw Exception('Unable to load Surah list.');
       }
       final data = decoded['data'] as List<dynamic>;
-      await prefs.setString(_surahListKey, jsonEncode(data));
+      await box.put(_surahListKey, jsonEncode(data));
       return data;
     } catch (_) {
-      final cached = prefs.getString(_surahListKey);
+      final cached = box.get(_surahListKey);
       if (cached != null) return jsonDecode(cached) as List<dynamic>;
       rethrow;
     }
   }
 
   Future<List<dynamic>> loadSurah(int number) async {
-    final prefs = await SharedPreferences.getInstance();
+    if (number < 1 || number > 114) {
+      throw RangeError.range(number, 1, 114, 'number');
+    }
+    final box = await _boxWithLegacyMigration();
     final key = '$_surahPrefix$number';
-    final existing = prefs.getString(key);
+    final existing = box.get(key);
     if (existing != null) return jsonDecode(existing) as List<dynamic>;
     try {
       final path =
@@ -56,10 +107,10 @@ class OfflineQuranService {
         throw Exception('Quran source returned an error.');
       }
       final verses = _combineEditions(decoded['data'] as List<dynamic>);
-      await prefs.setString(key, jsonEncode(verses));
+      await box.put(key, jsonEncode(verses));
       return verses;
     } catch (_) {
-      final cached = prefs.getString(key);
+      final cached = box.get(key);
       if (cached != null) return jsonDecode(cached) as List<dynamic>;
       rethrow;
     }
@@ -68,50 +119,46 @@ class OfflineQuranService {
   Future<void> downloadCompleteQuran({
     required void Function(int completed, int total) onProgress,
   }) async {
-    if (await isComplete()) {
-      onProgress(114, 114);
-      return;
-    }
+    final box = await _boxWithLegacyMigration();
     final surahs = await loadSurahList();
     const total = 114;
+    var completed = 0;
     for (var number = 1; number <= total; number++) {
       await loadSurah(number);
-      onProgress(number, total);
+      completed++;
+      onProgress(completed, total);
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('offline_quran_complete_v1', true);
-    await prefs.setString(
-      'offline_quran_downloaded_at_v1',
-      DateTime.now().toIso8601String(),
-    );
-    // Keep the canonical list available even if a later refresh is offline.
-    await prefs.setString(_surahListKey, jsonEncode(surahs));
+    await box.put('downloaded_at', DateTime.now().toIso8601String());
+    await box.put('complete', 'true');
+    await box.flush();
+    await box.put(_surahListKey, jsonEncode(surahs));
   }
 
   Future<int> downloadedSurahCount() async {
-    final prefs = await SharedPreferences.getInstance();
+    final box = await _boxWithLegacyMigration();
     var count = 0;
     for (var number = 1; number <= 114; number++) {
-      if (prefs.getString('$_surahPrefix$number') != null) count++;
+      if (box.containsKey('$_surahPrefix$number')) count++;
     }
     return count;
   }
 
-  /// Removes locally cached Surah text while keeping the small Surah index.
+  /// Removes downloaded Surah text while keeping the small Surah index.
   Future<void> clearOfflineQuran() async {
-    final prefs = await SharedPreferences.getInstance();
+    final box = await _boxWithLegacyMigration();
     for (var number = 1; number <= 114; number++) {
-      await prefs.remove('$_surahPrefix$number');
+      await box.delete('$_surahPrefix$number');
     }
-    await prefs.remove('offline_quran_complete_v1');
-    await prefs.remove('offline_quran_downloaded_at_v1');
+    await box.delete('complete');
+    await box.delete('downloaded_at');
+    await box.flush();
   }
 
   Future<bool> isComplete() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('offline_quran_complete_v1') != true) return false;
+    final box = await _boxWithLegacyMigration();
+    if (box.get('complete') != 'true') return false;
     for (var number = 1; number <= 114; number++) {
-      if (prefs.getString('$_surahPrefix$number') == null) return false;
+      if (!box.containsKey('$_surahPrefix$number')) return false;
     }
     return true;
   }
