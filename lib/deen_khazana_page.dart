@@ -753,31 +753,29 @@ class _HadithSectionPageState extends State<HadithSectionPage> {
                 child: NotificationListener<ScrollNotification>(
                   onNotification: (notification) =>
                       _saveVisibleReadingPosition(notification, hadiths),
-                  child: ListView.builder(
+                  child: ListView(
                     controller: _readingController,
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-                    itemCount: hadiths.length,
-                    itemBuilder: (context, index) {
-                      final hadith = hadiths[index];
-                      final hadithKey = _hadithKeys.putIfAbsent(
-                        hadith.number,
-                        () => GlobalKey(),
-                      );
-                      return _HadithCard(
-                        key: hadithKey,
-                        hadith: hadith,
-                        fontSize: _fontSize,
-                        showArabic: _showArabic,
-                        showUrdu: _showUrdu,
-                        showEnglish: _showEnglish,
-                        bookmarked: _bookmarks.contains(
-                          '${widget.book.id}:${hadith.number}',
+                    children: [
+                      for (final hadith in hadiths)
+                        _HadithCard(
+                          key: _hadithKeys.putIfAbsent(
+                            hadith.number,
+                            () => GlobalKey(),
+                          ),
+                          hadith: hadith,
+                          fontSize: _fontSize,
+                          showArabic: _showArabic,
+                          showUrdu: _showUrdu,
+                          showEnglish: _showEnglish,
+                          bookmarked: _bookmarks.contains(
+                            '${widget.book.id}:${hadith.number}',
+                          ),
+                          onBookmark: () => _toggleBookmark(hadith.number),
+                          onCopy: () => _copyHadith(hadith),
+                          onShare: () => _shareHadith(hadith),
                         ),
-                        onBookmark: () => _toggleBookmark(hadith.number),
-                        onCopy: () => _copyHadith(hadith),
-                        onShare: () => _shareHadith(hadith),
-                      );
-                    },
+                    ],
                   ),
                 ),
               ),
