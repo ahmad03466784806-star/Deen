@@ -199,17 +199,21 @@ class PersonalAlarmService {
   }
 
   Future<void> _scheduleAt({required int id, required String title, required tz.TZDateTime when, required NotificationDetails details, DateTimeComponents? repeat}) async {
+    // Keep the same structured payload in both exact and fallback schedules.
+    // A plain string here would prevent the ringing screen and snooze actions
+    // from identifying the alarm whenever exact-alarm scheduling is denied.
+    final payload = jsonEncode({'alarmId': id, 'label': title});
     try {
       await _plugin.zonedSchedule(
         id: id, title: title, body: 'Your DEEN alarm is due.', scheduledDate: when,
         notificationDetails: details, androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        payload: jsonEncode({'alarmId': id, 'label': title}), matchDateTimeComponents: repeat,
+        payload: payload, matchDateTimeComponents: repeat,
       );
     } catch (_) {
       await _plugin.zonedSchedule(
         id: id, title: title, body: 'Your DEEN alarm is due.', scheduledDate: when,
         notificationDetails: details, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: 'personal_alarm', matchDateTimeComponents: repeat,
+        payload: payload, matchDateTimeComponents: repeat,
       );
     }
   }
