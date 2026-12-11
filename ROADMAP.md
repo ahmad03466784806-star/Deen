@@ -60,8 +60,8 @@ This document distinguishes features that are present in the code from features 
 |---|---|---|
 | Account sign-in | Implemented in code | Firebase Authentication email/password and Google provider entry point; verify sign-in on Android and web with the configured Firebase providers. |
 | Shared text posts, likes and comments | Implemented in code; live validation pending | CommunityPage reads/writes Firestore posts, likes and comments for signed-in users. Verify cross-account visibility and deployed Firestore rules before production use. |
-| User profiles | Implemented in code; live validation pending | A profile document is created in Firestore after sign-in/registration. Profile editing and moderation workflows need further review. |
-| Firestore security rules | Present in repository; deployment/verification pending | Rules restrict reads to signed-in users, bind posts/comments/likes to their authors, and restrict moderation data. Deploy and test rules in Firebase Console before production. |
+| User profiles and account controls | Implemented in code; live validation pending | A profile document is created in Firestore after sign-in/registration; Settings shows accurate storage/privacy details and provides sign-out. Profile editing remains future work. |
+| Post reporting and Firestore security rules | Reporting UI implemented; rules deployment/verification pending | Users can report another member's post with a reason. Rules validate report ownership, target post existence and prevent self-reporting; moderator-only report access is defined. Deploy and test rules in Firebase Console before production. |
 | Image/video uploads | Deferred | Cloudinary will be configured later from the user's laptop. Keep media upload disabled until an unsigned preset with format/size restrictions and server-side abuse controls are reviewed. Firebase Storage is not used on the free Spark plan. |
 | Reels and live streaming | Future scope | Requires additional media infrastructure, moderation, bandwidth planning and safety controls. |
 
