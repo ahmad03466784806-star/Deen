@@ -32,6 +32,9 @@ dependencies:
   cryptography: ^2.7.0
   pdf: ^3.11.3
   true_compass: ^0.0.2
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
 
 dev_dependencies:
   flutter_test:

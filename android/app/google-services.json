@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "971403366339",
+    "project_id": "deen-app-5baeb",
+    "storage_bucket": "deen-app-5baeb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:971403366339:android:7949a500157efce51e3776",
+        "android_client_info": {
+          "package_name": "com.example.deen"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "971403366339-93q9kh6ncm9mdh72sarp6ca7orva94r2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDUJlmXzOfB2T2kZbgrUzqiQHePedf0y4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "971403366339-93q9kh6ncm9mdh72sarp6ca7orva94r2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
