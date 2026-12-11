@@ -36,6 +36,7 @@ import 'islamic_calendar_page.dart';
 import 'janaza_page.dart';
 import 'duas_page.dart';
 import 'deen_khazana_page.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
