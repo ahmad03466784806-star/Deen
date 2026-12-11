@@ -177,7 +177,7 @@ class DeenApp extends StatelessWidget {
           hintStyle: TextStyle(color: cream.withOpacity(.5)),
         ),
       ),
-      home: home ?? const DeenAuthGate(),
+      home: home ?? const MainShell(),
     );
   }
 }
@@ -2291,7 +2291,57 @@ class _CommunityPageState extends State<CommunityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DeenBackground(
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, authSnapshot) {
+        if (authSnapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: gold));
+        }
+        if (authSnapshot.data == null) {
+          return DeenBackground(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: DeenCard(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.people_outline, color: gold, size: 54),
+                        const SizedBox(height: 14),
+                        const Text('DEEN Community', style: TextStyle(
+                          color: cream, fontSize: 21, fontWeight: FontWeight.bold,
+                        )),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Community posts, likes and comments ke liye sign in karein. Baqi DEEN app bina account ke use hoti rahegi.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: cream),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => const DeenSignInPage())),
+                          icon: const Icon(Icons.login),
+                          label: const Text('Sign in to Community'),
+                          style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: deep),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return _buildCommunityContent(context);
+      },
+    );
+  }
+
+  Widget _buildCommunityContent(BuildContext context) => DeenBackground(
     child: Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
