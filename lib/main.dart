@@ -1891,300 +1891,313 @@ class CommunityPage extends StatefulWidget {
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
+
 class _CommunityPageState extends State<CommunityPage> {
-  void _handleLocalDataReset() {
-    if (!mounted) return;
-    setState(() {
-      posts
-        ..clear()
-        ..addAll([
-          'Assalamu Alaikum! May Allah bless your day.',
-          'Reminder: Make time for Quran recitation today.',
-        ]);
-      liked.clear();
-      comments.clear();
-      _loaded = true;
-    });
-  }
-  final controller = TextEditingController();
-  final searchController = TextEditingController();
+  final _searchController = TextEditingController();
   String _searchQuery = '';
-  final List<String> posts = ['Assalamu Alaikum! May Allah bless your day.', 'Reminder: Make time for Quran recitation today.'];
-  final Set<int> liked = {};
-  final Map<int, List<String>> comments = {};
-  bool _loaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    CommunityPage.localDataReset.addListener(_handleLocalDataReset);
-    _loadCommunity();
-  }
-
-  Future<void> _loadCommunity() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedPosts = prefs.getStringList('community_posts');
-    final savedLikes = prefs.getStringList('community_likes') ?? [];
-    final savedComments = prefs.getString('community_comments');
-    if (!mounted) return;
-    setState(() {
-      if (savedPosts != null) {
-        posts
-          ..clear()
-          ..addAll(savedPosts);
-      }
-      liked
-        ..clear()
-        ..addAll(savedLikes.map(int.tryParse).whereType<int>());
-      if (savedComments != null) {
-        try {
-          final decoded = jsonDecode(savedComments) as Map<String, dynamic>;
-          comments
-            ..clear()
-            ..addAll(decoded.map((key, value) => MapEntry(
-              int.parse(key),
-              List<String>.from(value as List),
-            )));
-        } catch (_) {
-          comments.clear();
-        }
-      }
-      _loaded = true;
-    });
-  }
-
-  Future<void> _saveCommunity() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('community_posts', posts);
-    await prefs.setStringList('community_likes', liked.map((e) => e.toString()).toList());
-    await prefs.setString('community_comments', jsonEncode(
-      comments.map((key, value) => MapEntry(key.toString(), value)),
-    ));
-  }
+  final _posts = FirebaseFirestore.instance.collection('posts');
 
   @override
   void dispose() {
-    CommunityPage.localDataReset.removeListener(_handleLocalDataReset);
-    controller.dispose();
-    searchController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  List<int> get _visiblePostIndexes {
-    final query = _searchQuery.trim().toLowerCase();
-    return [
-      for (var i = 0; i < posts.length; i++)
-        if (query.isEmpty || posts[i].toLowerCase().contains(query)) i,
-    ];
-  }
-
-  void _editPost(int index) {
-    final editController = TextEditingController(text: posts[index]);
-    showModalBottomSheet(
+  Future<void> _compose() async {
+    final controller = TextEditingController();
+    await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: deep2,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Edit post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
+          const Text('Create a post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          TextField(controller: editController, maxLines: 5, maxLength: 2000,
+          TextField(controller: controller, autofocus: true, maxLines: 5, maxLength: 5000,
             decoration: const InputDecoration(hintText: 'Share a beneficial reminder…')),
-          const SizedBox(height: 10),
-          FilledButton(onPressed: () {
-            final value = editController.text.trim();
-            if (value.isEmpty) return;
-            setState(() => posts[index] = value);
-            _saveCommunity();
-            Navigator.pop(sheetContext);
-          }, child: const Text('Save changes')),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () async {
+              final text = controller.text.trim();
+              final user = FirebaseAuth.instance.currentUser;
+              if (text.isEmpty || user == null) return;
+              try {
+                final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+                final name = (profile.data()?['displayName'] as String?) ?? 'DEEN Member';
+                await _posts.add({
+                  'authorId': user.uid,
+                  'authorName': name,
+                  'text': text,
+                  'mediaPath': null,
+                  'createdAt': FieldValue.serverTimestamp(),
+                  'updatedAt': FieldValue.serverTimestamp(),
+                });
+                if (sheetContext.mounted) Navigator.pop(sheetContext);
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not publish post: $e')),
+                );
+              }
+            },
+            child: const Text('Publish'),
+          ),
         ]),
       ),
-    ).whenComplete(editController.dispose);
+    );
+    controller.dispose();
   }
 
-  Future<void> _deletePost(int index) async {
+  Future<void> _editPost(String postId, String currentText) async {
+    final controller = TextEditingController(text: currentText);
+    await showModalBottomSheet(
+      context: context, isScrollControlled: true, backgroundColor: deep2,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Edit post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(controller: controller, maxLines: 5, maxLength: 5000),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () async {
+              final value = controller.text.trim();
+              if (value.isEmpty) return;
+              try {
+                await _posts.doc(postId).update({'text': value, 'updatedAt': FieldValue.serverTimestamp()});
+                if (sheetContext.mounted) Navigator.pop(sheetContext);
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update post: $e')));
+              }
+            },
+            child: const Text('Save changes'),
+          ),
+        ]),
+      ),
+    );
+    controller.dispose();
+  }
+
+  Future<void> _deletePost(String postId) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         backgroundColor: deep2,
         title: const Text('Delete post?', style: TextStyle(color: cream)),
-        content: const Text('This post and its comments will be removed from this device.',
-          style: TextStyle(color: cream)),
+        content: const Text('This post will be removed from the community.', style: TextStyle(color: cream)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    setState(() {
-      posts.removeAt(index);
-      final nextLikes = <int>{};
-      for (final value in liked) {
-        if (value < index) nextLikes.add(value);
-        if (value > index) nextLikes.add(value - 1);
-      }
-      liked..clear()..addAll(nextLikes);
-      final nextComments = <int, List<String>>{};
-      comments.forEach((key, value) {
-        if (key < index) nextComments[key] = value;
-        if (key > index) nextComments[key - 1] = value;
-      });
-      comments..clear()..addAll(nextComments);
-    });
-    await _saveCommunity();
-  }
-
-  void commentOn(int postIndex) {
-    final input = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: deep2,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, refreshSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 18),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('Comments', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            if ((comments[postIndex] ?? []).isEmpty)
-              const Text('Abhi koi comment nahi. Pehla comment karein.', style: TextStyle(color: Colors.white70))
-            else
-              ...comments[postIndex]!.map((comment) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
-                title: Text(comment, style: const TextStyle(color: cream)),
-              )),
-            const SizedBox(height: 8),
-            TextField(controller: input, maxLines: 2, decoration: const InputDecoration(hintText: 'Write a respectful comment…')),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: () {
-                final value = input.text.trim();
-                if (value.isEmpty) return;
-                setState(() => comments.putIfAbsent(postIndex, () => []).add(value));
-                _saveCommunity();
-                input.clear();
-                refreshSheet(() {});
-              },
-              child: const Text('Add comment'),
-            ),
-            const SizedBox(height: 4),
-            const Text('Comments are saved locally on this device. Cloud sync is not connected yet.',
-              style: TextStyle(color: Colors.white54, fontSize: 10)),
-          ]),
-        ),
-      ),
-    ).whenComplete(input.dispose);
-  }
-  Future<void> _sharePost(String post) async {
+    if (confirmed != true) return;
     try {
-      await SharePlus.instance.share(ShareParams(
-        text: '$post\n\nShared from DEEN — Your Islamic Digital World',
-      ));
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share post: $error')),
-        );
-      }
+      await _posts.doc(postId).delete();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete post: $e')));
     }
   }
 
-  void compose() => showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: deep2, builder: (ctx) => Padding(
-    padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Text('Create a post', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12), TextField(controller: controller, maxLines: 4, decoration: const InputDecoration(hintText: 'Share a beneficial reminder...')),
-      const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton(onPressed: () {
-        if (controller.text.trim().isNotEmpty) {
-          setState(() {
-            posts.insert(0, controller.text.trim());
-            final shiftedLikes = liked.map((index) => index + 1).toList();
-            liked
-              ..clear()
-              ..addAll(shiftedLikes);
-            final shiftedComments = <int, List<String>>{};
-            comments.forEach((index, values) => shiftedComments[index + 1] = values);
-            comments
-              ..clear()
-              ..addAll(shiftedComments);
-          });
-          _saveCommunity();
-        }
-        controller.clear(); Navigator.pop(ctx);
-      }, child: const Text('Publish'))),
-    ]),
-  ));
-  @override
-  Widget build(BuildContext context) => DeenBackground(child: Scaffold(backgroundColor: Colors.transparent,
-    floatingActionButton: FloatingActionButton(backgroundColor: gold, foregroundColor: deep, onPressed: compose, child: const Icon(Icons.edit)),
-    body: Column(children: [
-      const PageHeader('Islamic Community', subtitle: 'Local posts • saved on this device'),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-        child: TextField(
-          controller: searchController,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          decoration: InputDecoration(
-            hintText: 'Search your posts…',
-            prefixIcon: const Icon(Icons.search, color: gold),
-            suffixIcon: _searchQuery.isEmpty ? null : IconButton(
-              onPressed: () {
-                searchController.clear();
-                setState(() => _searchQuery = '');
-              },
-              icon: const Icon(Icons.close),
-            ),
+  Future<void> _toggleLike(String postId, bool alreadyLiked) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final ref = _posts.doc(postId).collection('likes').doc(user.uid);
+    try {
+      if (alreadyLiked) {
+        await ref.delete();
+      } else {
+        await ref.set({'userId': user.uid, 'createdAt': FieldValue.serverTimestamp()});
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update like: $e')));
+    }
+  }
+
+  Future<void> _openComments(String postId) async {
+    final input = TextEditingController();
+    await showModalBottomSheet(
+      context: context, isScrollControlled: true, backgroundColor: deep2,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refreshSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 18),
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * .62,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Comments', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              Expanded(
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: _posts.doc(postId).collection('comments').orderBy('createdAt').snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) return const Center(child: Text('Could not load comments.', style: TextStyle(color: cream)));
+                    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: gold));
+                    if (snapshot.data!.docs.isEmpty) return const Center(child: Text('Abhi koi comment nahi. Pehla comment karein.', style: TextStyle(color: cream)));
+                    return ListView(
+                      children: snapshot.data!.docs.map((doc) {
+                        final data = doc.data();
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
+                          title: Text((data['authorName'] as String?) ?? 'DEEN Member', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)),
+                          subtitle: Text((data['text'] as String?) ?? '', style: const TextStyle(color: cream)),
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+              ),
+              Row(children: [
+                Expanded(child: TextField(controller: input, maxLength: 1000, maxLines: 2,
+                  decoration: const InputDecoration(hintText: 'Write a respectful comment…'))),
+                IconButton(
+                  onPressed: () async {
+                    final value = input.text.trim();
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (value.isEmpty || user == null) return;
+                    try {
+                      final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+                      final name = (profile.data()?['displayName'] as String?) ?? 'DEEN Member';
+                      await _posts.doc(postId).collection('comments').add({
+                        'authorId': user.uid,
+                        'authorName': name,
+                        'text': value,
+                        'createdAt': FieldValue.serverTimestamp(),
+                      });
+                      input.clear();
+                      refreshSheet(() {});
+                    } catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not add comment: $e')));
+                    }
+                  },
+                  icon: const Icon(Icons.send_rounded, color: gold),
+                ),
+              ]),
+            ]),
           ),
         ),
       ),
-      Expanded(child: !_loaded
-        ? const Center(child: CircularProgressIndicator(color: gold))
-        : _visiblePostIndexes.isEmpty
-          ? Center(child: Text(
-              _searchQuery.trim().isEmpty
-                ? 'Abhi koi post nahi. Pehli beneficial reminder share karein.'
-                : 'No posts match your search.',
-              style: const TextStyle(color: cream)))
-          : ListView.builder(padding: const EdgeInsets.fromLTRB(18, 0, 18, 80), itemCount: _visiblePostIndexes.length, itemBuilder: (_, visibleIndex) { final i = _visiblePostIndexes[visibleIndex]; return Padding(
-        padding: const EdgeInsets.only(bottom: 12), child: DeenCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
-            const SizedBox(width: 10),
-            const Expanded(child: Text('DEEN Member • This device', style: TextStyle(color: cream, fontWeight: FontWeight.bold))),
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz, color: cream),
-              color: deep2,
-              onSelected: (value) {
-                if (value == 'edit') _editPost(i);
-                if (value == 'delete') _deletePost(i);
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit post')),
-                PopupMenuItem(value: 'delete', child: Text('Delete post')),
-              ],
-            )]),
-          const SizedBox(height: 14), Text(posts[i], style: const TextStyle(color: cream, fontSize: 15)),
-          const Divider(height: 24, color: Colors.white24),
-          Row(children: [
-            TextButton.icon(onPressed: () {
-              setState(() { if (liked.contains(i)) { liked.remove(i); } else { liked.add(i); } });
-              _saveCommunity();
+    );
+    input.dispose();
+  }
+
+  Future<void> _sharePost(String post) async {
+    try {
+      await SharePlus.instance.share(ShareParams(text: '$post\n\nShared from DEEN — Your Islamic Digital World'));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not share post: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => DeenBackground(
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: gold, foregroundColor: deep, onPressed: _compose,
+        child: const Icon(Icons.edit),
+      ),
+      body: Column(children: [
+        const PageHeader('Islamic Community', subtitle: 'Shared posts • live community'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+          child: TextField(
+            controller: _searchController,
+            onChanged: (v) => setState(() => _searchQuery = v),
+            decoration: InputDecoration(
+              hintText: 'Search community posts…',
+              prefixIcon: const Icon(Icons.search, color: gold),
+              suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+                onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _posts.orderBy('createdAt', descending: true).limit(100).snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return const Center(child: Text('Could not load community. Check Firestore rules and internet.', style: TextStyle(color: cream), textAlign: TextAlign.center));
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: gold));
+              final docs = snapshot.data!.docs.where((doc) {
+                final value = (doc.data()['text'] as String?) ?? '';
+                return value.toLowerCase().contains(_searchQuery.trim().toLowerCase());
+              }).toList();
+              if (docs.isEmpty) return Center(child: Text(_searchQuery.isEmpty ? 'Abhi koi post nahi. Pehli beneficial reminder share karein.' : 'No posts match your search.', style: const TextStyle(color: cream)));
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 80),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final data = doc.data();
+                  final authorId = (data['authorId'] as String?) ?? '';
+                  final authorName = (data['authorName'] as String?) ?? 'DEEN Member';
+                  final postText = (data['text'] as String?) ?? '';
+                  final isOwner = uid == authorId;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: DeenCard(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(authorName, style: const TextStyle(color: cream, fontWeight: FontWeight.bold))),
+                          if (isOwner) PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_horiz, color: cream),
+                            color: deep2,
+                            onSelected: (v) {
+                              if (v == 'edit') _editPost(doc.id, postText);
+                              if (v == 'delete') _deletePost(doc.id);
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Edit post')),
+                              PopupMenuItem(value: 'delete', child: Text('Delete post')),
+                            ],
+                          ),
+                        ]),
+                        const SizedBox(height: 14),
+                        Text(postText, style: const TextStyle(color: cream, fontSize: 15)),
+                        const Divider(height: 24, color: Colors.white24),
+                        Row(children: [
+                          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                            stream: uid == null ? null : _posts.doc(doc.id).collection('likes').doc(uid).snapshots(),
+                            builder: (context, likeSnapshot) {
+                              final liked = likeSnapshot.data?.exists ?? false;
+                              return TextButton.icon(
+                                onPressed: uid == null ? null : () => _toggleLike(doc.id, liked),
+                                icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? Colors.pinkAccent : gold),
+                                label: Text(liked ? 'Liked' : 'Like'),
+                              );
+                            },
+                          ),
+                          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                            stream: _posts.doc(doc.id).collection('likes').snapshots(),
+                            builder: (context, countSnapshot) => Text(
+                              '${countSnapshot.data?.docs.length ?? 0}',
+                              style: const TextStyle(color: cream),
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => _openComments(doc.id),
+                            icon: const Icon(Icons.comment_outlined, color: gold),
+                            label: const Text('Comment'),
+                          ),
+                          IconButton(onPressed: () => _sharePost(postText), icon: const Icon(Icons.share_outlined, color: gold)),
+                        ]),
+                      ]),
+                    ),
+                  );
+                },
+              );
             },
-              icon: Icon(liked.contains(i) ? Icons.favorite : Icons.favorite_border, color: liked.contains(i) ? Colors.pinkAccent : gold),
-              label: Text(liked.contains(i) ? 'Liked' : 'Like')),
-            TextButton.icon(onPressed: () => commentOn(i),
-              icon: const Icon(Icons.comment_outlined, color: gold), label: Text('Comment ${comments[i]?.length ?? 0}')),
-            TextButton.icon(onPressed: () => _sharePost(posts[i]),
-              icon: const Icon(Icons.share_outlined, color: gold), label: const Text('Share')),
-          ]),
-        ])),
-      ); })),
-    ]),
-  ));
+          ),
+        ),
+      ]),
+    ),
+  );
 }
 
 class MorePage extends StatelessWidget {
