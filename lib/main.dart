@@ -1930,7 +1930,6 @@ class _FilesPageState extends State<FilesPage> {
 
 class CommunityPage extends StatefulWidget {
   const CommunityPage({super.key});
-  static final ValueNotifier<int> localDataReset = ValueNotifier<int>(0);
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
@@ -2327,39 +2326,6 @@ class MorePage extends StatelessWidget {
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
-
-  Future<void> _clearLocalCommunityData(BuildContext context) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: deep2,
-        title: const Text('Clear community data?'),
-        content: const Text(
-          'This removes locally saved posts, likes and comments from this device. This cannot be undone.',
-          style: TextStyle(color: cream),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear data'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('community_posts');
-    await prefs.remove('community_likes');
-    await prefs.remove('community_comments');
-    CommunityPage.localDataReset.value++;
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Local community data cleared from this device.')),
-      );
-    }
-  }
 
   void _showPrivacyInfo(BuildContext context) {
     showDialog<void>(
