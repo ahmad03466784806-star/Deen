@@ -54,7 +54,8 @@ const Color gold = Color(0xFFD9B66F);
 const Color cream = Color(0xFFF4F0E6);
 
 class DeenApp extends StatelessWidget {
-  const DeenApp({super.key});
+  final Widget? home;
+  const DeenApp({super.key, this.home});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -75,7 +76,7 @@ class DeenApp extends StatelessWidget {
           hintStyle: TextStyle(color: cream.withOpacity(.5)),
         ),
       ),
-      home: const DeenAuthGate(),
+      home: home ?? const DeenAuthGate(),
     );
   }
 }
@@ -304,7 +305,8 @@ class _DeenSignInPageState extends State<DeenSignInPage> {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final bool initializeServices;
+  const MainShell({super.key, this.initializeServices = true});
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -312,9 +314,11 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _preparePrayerNotifications();
-    });
+    if (widget.initializeServices) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _preparePrayerNotifications();
+      });
+    }
   }
 
   Future<void> _preparePrayerNotifications() async {
