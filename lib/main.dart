@@ -338,10 +338,22 @@ class _MainShellState extends State<MainShell> {
   }
 
   int index = 0;
-  List<Widget> get pages => [
-    const HomePage(),
-    FilesPage(initializeStorage: widget.initializeServices), const CommunityPage(), const MorePage(),
-  ];
+
+  // Keep widget tests isolated from Firebase and device plugins. The real
+  // pages are used unchanged in the running application.
+  List<Widget> get pages => widget.initializeServices
+      ? [
+          const HomePage(),
+          const FilesPage(),
+          const CommunityPage(),
+          const MorePage(),
+        ]
+      : [
+          const _NavigationTestPage(title: 'Home'),
+          const FilesPage(initializeStorage: false),
+          const _NavigationTestPage(title: 'Community'),
+          const _NavigationTestPage(title: 'More'),
+        ];
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -360,6 +372,17 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
+}
+
+class _NavigationTestPage extends StatelessWidget {
+  final String title;
+  const _NavigationTestPage({required this.title});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(child: Text(title)),
+      );
 }
 
 class DeenBackground extends StatelessWidget {
