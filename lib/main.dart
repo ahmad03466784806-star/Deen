@@ -2370,7 +2370,8 @@ class SettingsPage extends StatelessWidget {
         content: const Text(
           'Personal Files are stored locally in an encrypted Hive database. The encryption key is kept in platform secure storage. '
           'They are not synced to a DEEN cloud account. Exported backups are password-protected with AES-256-GCM encryption; keep your password safe because it cannot be recovered. '
-          'Community posts, likes and comments are also stored locally and are not shared with other users. '
+          'Community profile details, text posts, likes and comments are stored in Firebase Firestore and are shared with signed-in DEEN community members. '
+          'Community media uploads are not enabled yet. Personal Files are never uploaded or synced to the community cloud. '
           'Device-level access protection is still important; anyone with access to an unlocked device and app may view its files.',
           style: TextStyle(color: cream, height: 1.45),
         ),
@@ -2490,10 +2491,20 @@ class SettingsPage extends StatelessWidget {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilesPage())),
           ),
           _action(context,
-            icon: Icons.delete_sweep_outlined,
-            title: 'Clear local community data',
-            subtitle: 'Delete locally saved posts, likes and comments',
-            onTap: () => _clearLocalCommunityData(context),
+            icon: Icons.logout_rounded,
+            title: 'Sign out',
+            subtitle: 'Sign out of your DEEN community account on this device',
+            onTap: () async {
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not sign out: $e')),
+                  );
+                }
+              }
+            },
           ),
           _sectionTitle('ABOUT'),
           _action(context,
