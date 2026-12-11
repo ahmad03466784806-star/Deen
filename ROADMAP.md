@@ -1,6 +1,6 @@
 # DEEN roadmap status
 
-Last reviewed: 10 December 2026 (Hadith offline improvements and personal alarm recovery fixes)
+Last reviewed: 11 December 2026 (Firebase app initialization, authentication and Firestore Community integration)
 
 This document distinguishes features that are present in the code from features that still need device validation, external service setup, or additional content licensing.
 
@@ -52,39 +52,41 @@ This document distinguishes features that are present in the code from features 
 | Manual export and restore | Implemented in code | Password-protected JSON backup uses PBKDF2-HMAC-SHA256 and AES-256-GCM. Restore validates each file (up to 100 MB), stages imported files before replacing the library, and still accepts legacy unencrypted v1 backups. Passwords cannot be recovered. Physical Android and web restore tests remain. |
 | Encrypted file storage | Implemented in code; migration validation pending | Hive AES-256 encryption with a random key stored through platform secure storage. Existing unencrypted Hive v2 entries are migrated into the encrypted v3 box; verify on Android and web before relying on it for sensitive documents. |
 | Document scanning | Multi-page PDF with manual crop implemented in code | Capture up to 30 camera pages, manually adjust the crop box and rotate/position pages, then save one A4 PDF in encrypted local storage. Automatic edge detection (auto-detect page corners) is not included. Android camera/crop UI and web camera/crop flow still need physical browser/device testing. |
-| Firebase backup and account sync | Pending | Requires Firebase Authentication, Cloud Storage, database metadata and secure rules. |
+| Firebase backup and account sync | Not included | Personal Files intentionally remain on-device in encrypted local storage; no cloud backup or file upload is planned at this stage. |
 
 ## Islamic Community
 
 | Feature | Status | Notes |
 |---|---|---|
-| Local posts, likes and comments | Implemented locally | Posts, likes and comments persist on this device; there is no shared account or cloud sync. |
-| Local post management | Implemented in code | Authors can edit/delete posts, search saved posts, and retain likes/comments with correct post indexes. |
-| User accounts and profiles | Pending | Requires Firebase Authentication and profile model. |
-| Shared posts and comments | Backend rules prepared; app integration pending | Firestore rules enforce signed-in reads, owner-only post edits, author-bound comments/likes and report submission. Requires Firebase app configuration and UI integration. |
-| Image/video uploads | Pending | Requires Cloud Storage and moderation/size controls. |
-| Reels and live streaming | Pending | Requires additional media infrastructure; not just a Firestore toggle. |
+| Account sign-in | Implemented in code | Firebase Authentication email/password and Google provider entry point; verify sign-in on Android and web with the configured Firebase providers. |
+| Shared text posts, likes and comments | Implemented in code; live validation pending | CommunityPage reads/writes Firestore posts, likes and comments for signed-in users. Verify cross-account visibility and deployed Firestore rules before production use. |
+| User profiles | Implemented in code; live validation pending | A profile document is created in Firestore after sign-in/registration. Profile editing and moderation workflows need further review. |
+| Firestore security rules | Present in repository; deployment/verification pending | Rules restrict reads to signed-in users, bind posts/comments/likes to their authors, and restrict moderation data. Deploy and test rules in Firebase Console before production. |
+| Image/video uploads | Deferred | Cloudinary will be configured later from the user's laptop. Keep media upload disabled until an unsigned preset with format/size restrictions and server-side abuse controls are reviewed. Firebase Storage is not used on the free Spark plan. |
+| Reels and live streaming | Future scope | Requires additional media infrastructure, moderation, bandwidth planning and safety controls. |
 
 ## Firebase, deployment and release
 
-- Firebase Hosting is configured for the web build. Initial Firestore and Storage security-rule files are included; Authentication, Firestore and Storage still need console activation and FlutterFire app configuration.
-- Flutter app backend services are not yet connected in Dart: Authentication, Firestore, Cloud Storage and Cloud Messaging still need setup and security rules.
-- Register the DEEN Android and Web apps in Firebase, run FlutterFire configuration, and add the generated client configuration to the project.
+- Firebase Android and Web app configuration files are present in the repository, and Firebase is initialized in `main()` using the generated platform options.
+- Firebase Authentication and Cloud Firestore packages are connected in Dart. Email/password registration/sign-in and a Google provider sign-in entry point are present; verify both on real Android and web sessions.
+- Community text posts, likes, comments and profile creation use Firestore. Firestore rules are present in the repository; deployment and live permission tests still need confirmation.
+- Firebase Storage is intentionally not used. The project remains on the Firebase Spark plan; Community media uploads are deferred to Cloudinary setup later.
+- Personal Files remain on-device in encrypted local storage; no personal-file cloud sync or backup is planned at this stage.
 - GitHub Actions currently runs verification only: dependency install, analysis, tests and Web release build. Firebase Hosting deployment is intentionally manual and is not part of CI.
 - GitHub Actions run 48498807470 completed successfully after the Hadith cache and reader updates (analysis, tests and Web release build). Personal-alarm fallback and saved-record validation changes are now in later commits; their newest Actions runs are still in progress and must pass before those changes are called verified. This does not replace physical Android testing. Firebase deployment remains manual.
 - Android release APK/AAB is planned through Codemagic after the remaining app work and physical-device tests; do not use a terminal release build as the final release process.
 
-## Current delivery gate (10 December 2026; verification in progress after alarm fixes)
+## Current delivery gate (11 December 2026; widget tests passed locally, web release build pending)
 
 - Multi-page scanner, manual cropper and encrypted PDF save are present in the app code. Automatic edge detection is not implemented.
-- Local Community now supports editing, deleting and searching posts; this remains single-device functionality and is not a cloud moderation or multi-user system.
+- Community has been migrated in code from local-only posts to Firebase Authentication + Firestore shared text posts, likes, comments and author-owned post management. Live cross-user and security-rule validation is still required.
 - Qibla now includes a live sensor compass with an offline WMM2025 true-north correction and a calculated-bearing fallback. Sensor accuracy and calibration still require a physical-phone check.
 - Qibla bearing math has dedicated tests for Lahore coordinates and invalid inputs.
 - Personal Files backup descriptions now correctly state that exports are password-protected with AES-256-GCM; the user-selected password is unrecoverable if lost.
 - README and privacy copy have been aligned with actual local-only Community and backup behaviour.
 - GitHub Actions run 48491320963 completed successfully after the dua search/favourites changes: dependency install, analysis, tests and Web release build all passed. GitHub Actions performs verification only; Firebase Hosting deployment remains manual by design.
 - Copy controls are now available on the Quranic dua cards, six Kalimas, Ayatul Kursi and Durood text cards. Duas page now also has local favourites and text/reference search.
-- No production Community cloud service can be enabled from code alone: Firebase Android/Web app registration, Authentication provider enablement, Firestore database and Storage bucket must exist in the owner's Firebase Console, and FlutterFire client configuration must be generated for this project. Do not claim Community is online until sign-in, cross-device post visibility, media upload and security-rule tests pass.
+- Cloudinary account is created on the Free plan (cloud name `scmzhht9`); upload preset has not yet been created. Community image/video upload remains deferred until the user can configure Cloudinary from a laptop. Never request or store the API Secret in Flutter.
 - Manual device checks remain required for camera permissions/cropping, encryption key migration, backup/restore, alarm notifications, home-screen widgets, live Qibla sensor calibration and background Quran playback.
 - Hadith whole-book cache has been moved from SharedPreferences into Hive/IndexedDB; existing catalog and chapter entries migrate once and are removed from the legacy store only after Hive flush succeeds. Offline whole-book downloads now resume by skipping cached chapters, and the reader saves/restores the last visible Hadith position. Catalog and all three language editions are validated before new cache entries are accepted.
 - Personal alarm scheduling now preserves the notification payload when exact-alarm scheduling falls back to inexact scheduling, so the ringing/snooze/dismiss flow can still identify the alarm. Saved alarm records are validated and malformed entries are skipped without discarding other valid alarms. Unit tests cover valid times, weekday normalization and invalid records.
@@ -92,10 +94,9 @@ This document distinguishes features that are present in the code from features 
 
 ## Next development order
 
-1. Continue scholarly/source and pronunciation review for Duas, Kalimas, Janazah and prayer guidance; expand the small Quranic-dua collection with traceable references.
-2. Test prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets and Quran background playback on the target Android phone.
-3. Validate encrypted Hive storage, multi-page crop scanning and encrypted backup restore with large files on Android and web.
-4. Connect Firebase Authentication, Firestore and Storage with tested security rules.
-5. Build the Community backend and moderation controls.
-6. Confirm licensed hadith data/translation editions before embedding complete Bukhari and Muslim.
-7. Complete Codemagic signing and release validation.
+1. Finish code-level review of Community profile, report and moderation flows; deploy Firestore rules and verify two-account, cross-device text posts, likes and comments.
+2. Configure Cloudinary upload preset from a laptop later; then implement and test Community image/video upload with strict file type/size controls. Do not enable Firebase Storage or move Personal Files to cloud.
+3. Run `flutter build web --release` after the latest passing widget tests and fix any remaining build errors.
+4. Perform physical Android validation for prayer alarms, personal alarm full-screen/snooze/dismiss actions, home widgets, Qibla sensor, Quran background playback, encrypted local storage, scanner and backup/restore.
+5. Continue scholarly/source and pronunciation review for Duas, Kalimas, Janazah and prayer guidance; confirm hadith edition and Urdu translation attribution.
+6. Complete Codemagic signing and final release validation.
