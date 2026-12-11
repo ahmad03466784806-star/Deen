@@ -469,12 +469,26 @@ class _QuranSurahPageState extends State<QuranSurahPage> {
   void initState() {
     super.initState();
     _loadBookmarks();
-    _playbackSubscription = quranAudioHandler.playbackState.listen((state) {
-      if (mounted) setState(() => _isPlaying = state.playing);
-    });
-    _mediaSubscription = quranAudioHandler.mediaItem.listen((item) {
-      if (mounted) setState(() => _playingAyah = int.tryParse(item?.id ?? ''));
-    });
+    _attachAudioHandler();
+  }
+
+  Future<void> _attachAudioHandler() async {
+    try {
+      await initializeQuranAudio();
+      if (!mounted) return;
+      _playbackSubscription = quranAudioHandler.playbackState.listen((state) {
+        if (mounted) setState(() => _isPlaying = state.playing);
+      });
+      _mediaSubscription = quranAudioHandler.mediaItem.listen((item) {
+        if (mounted) setState(() => _playingAyah = int.tryParse(item?.id ?? ''));
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Quran audio could not start: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _loadBookmarks() async {
