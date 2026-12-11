@@ -40,18 +40,112 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  // Render the app first so a media-service startup issue cannot leave
-  // Android stuck on the native launch screen.
-  runApp(const DeenApp());
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(initializeQuranAudio().catchError((Object error, StackTrace stack) {
-      debugPrint('DEEN Quran audio initialization failed: $error');
+  // Show a Flutter-owned startup screen immediately. Firebase or media
+  // initialization failures must never leave users on the native splash.
+  runApp(const DeenBootstrap());
+}
+
+class DeenBootstrap extends StatefulWidget {
+  const DeenBootstrap({super.key});
+
+  @override
+  State<DeenBootstrap> createState() => _DeenBootstrapState();
+}
+
+class _DeenBootstrapState extends State<DeenBootstrap> {
+  bool _ready = false;
+  bool _starting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    if (_starting) return;
+    setState(() {
+      _starting = true;
+      _error = null;
+    });
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _ready = true;
+        _starting = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(initializeQuranAudio().catchError((Object error, StackTrace stack) {
+          debugPrint('DEEN Quran audio initialization failed: $error');
+          debugPrintStack(stackTrace: stack);
+        }));
+      });
+    } catch (error, stack) {
+      debugPrint('DEEN startup initialization failed: $error');
       debugPrintStack(stackTrace: stack);
-    }));
-  });
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _starting = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) return const DeenApp();
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(),
+      home: Scaffold(
+        backgroundColor: const Color(0xFF062F2D),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.mosque_outlined, color: Color(0xFFD9B66F), size: 64),
+                  const SizedBox(height: 16),
+                  const Text('DEEN', style: TextStyle(
+                    color: Color(0xFFD9B66F), fontSize: 28,
+                    fontWeight: FontWeight.bold, letterSpacing: 3,
+                  )),
+                  const SizedBox(height: 18),
+                  if (_error == null) ...[
+                    const CircularProgressIndicator(color: Color(0xFFD9B66F)),
+                    const SizedBox(height: 12),
+                    const Text('Starting DEEN…', style: TextStyle(color: Colors.white70)),
+                  ] else ...[
+                    const Text(
+                      'DEEN could not finish starting. Check your internet connection and try again.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(_error!, textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _starting ? null : _initialize,
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 const Color deep = Color(0xFF062F2D);
@@ -329,18 +423,23 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _preparePrayerNotifications() async {
-    // Initialize personal alarms first so a notification tap can be
-    // handled promptly, without waiting for a network-based prayer refresh.
-    await PersonalAlarmService.instance.initialize();
-    final prayerService = PrayerTimesService.instance;
-    final alarmService = PrayerAlarmService.instance;
-    await prayerService.initialize();
-    await alarmService.initialize();
-    final enabled = await alarmService.enabledPrayers();
-    if (enabled.isNotEmpty && prayerService.timings != null) {
-      await alarmService.scheduleEnabledPrayers(
-        todayTimings: prayerService.timings!,
-      );
+    try {
+      // Notification and location services are optional startup tasks. Their
+      // failure must not interrupt the main app experience.
+      await PersonalAlarmService.instance.initialize();
+      final prayerService = PrayerTimesService.instance;
+      final alarmService = PrayerAlarmService.instance;
+      await prayerService.initialize();
+      await alarmService.initialize();
+      final enabled = await alarmService.enabledPrayers();
+      if (enabled.isNotEmpty && prayerService.timings != null) {
+        await alarmService.scheduleEnabledPrayers(
+          todayTimings: prayerService.timings!,
+        );
+      }
+    } catch (error, stack) {
+      debugPrint('DEEN alarm setup failed: $error');
+      debugPrintStack(stackTrace: stack);
     }
   }
 
