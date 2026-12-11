@@ -340,7 +340,7 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
   List<Widget> get pages => [
     const HomePage(),
-    const FilesPage(), const CommunityPage(), const MorePage(),
+    FilesPage(initializeStorage: widget.initializeServices), const CommunityPage(), const MorePage(),
   ];
   @override
   Widget build(BuildContext context) {
@@ -598,7 +598,11 @@ class _HomeTasbihWidgetState extends State<HomeTasbihWidget> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.initializeStorage) {
+      _load();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _load() async {
@@ -1112,7 +1116,8 @@ class _QiblaPageState extends State<QiblaPage> {
 }
 
 class FilesPage extends StatefulWidget {
-  const FilesPage({super.key});
+  final bool initializeStorage;
+  const FilesPage({super.key, this.initializeStorage = true});
   @override
   State<FilesPage> createState() => _FilesPageState();
 }
