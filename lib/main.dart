@@ -600,7 +600,7 @@ class HomePage extends StatelessWidget {
                   border: Border.all(color: gold.withOpacity(.38)),
                 ),
                 child: const Text(
-                  'صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا',
+                  'صَلَّى ٱللَّٰهُ عَلَيْهِ وَسَلَّمَ',
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: gold, fontSize: 17, height: 1.45),
