@@ -43,8 +43,15 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  await initializeQuranAudio();
+  // Render the app first so a media-service startup issue cannot leave
+  // Android stuck on the native launch screen.
   runApp(const DeenApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(initializeQuranAudio().catchError((Object error, StackTrace stack) {
+      debugPrint('DEEN Quran audio initialization failed: $error');
+      debugPrintStack(stackTrace: stack);
+    }));
+  });
 }
 
 const Color deep = Color(0xFF062F2D);
