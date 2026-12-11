@@ -6,7 +6,12 @@ import 'package:just_audio/just_audio.dart';
 /// Shared Quran playback engine for continuous, background recitation.
 late QuranAudioHandler quranAudioHandler;
 
-Future<void> initializeQuranAudio() async {
+Future<void>? _quranAudioInitialization;
+
+Future<void> initializeQuranAudio() =>
+    _quranAudioInitialization ??= _initializeQuranAudio();
+
+Future<void> _initializeQuranAudio() async {
   quranAudioHandler = await AudioService.init<QuranAudioHandler>(
     builder: QuranAudioHandler.new,
     config: const AudioServiceConfig(
