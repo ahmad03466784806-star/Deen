@@ -296,6 +296,7 @@ class _DeenSignInPageState extends State<DeenSignInPage> {
       } else {
         credential = await auth.signInWithEmailAndPassword(email: email, password: password);
       }
+      if (mounted) Navigator.of(context).maybePop();
     } on FirebaseAuthException catch (e) {
       setState(() => _error = switch (e.code) {
         'email-already-in-use' => 'This email is already registered. Please sign in.',
@@ -323,6 +324,7 @@ class _DeenSignInPageState extends State<DeenSignInPage> {
       } else {
         await FirebaseAuth.instance.signInWithProvider(provider);
       }
+      if (mounted) Navigator.of(context).maybePop();
     } on FirebaseAuthException catch (e) {
       setState(() => _error = e.message ?? 'Google sign-in failed. Please try email sign-in.');
     } catch (e) {
