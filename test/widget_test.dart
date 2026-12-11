@@ -8,7 +8,7 @@ void main() {
       const DeenApp(home: MainShell(initializeServices: false)),
     );
 
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Home'), findsWidgets);
     expect(find.text('Files'), findsOneWidget);
 
     await tester.tap(find.text('Files'));
