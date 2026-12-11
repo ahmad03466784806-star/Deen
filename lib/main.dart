@@ -1839,15 +1839,24 @@ class _FilesPageState extends State<FilesPage> {
         Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator(color: gold))
           : visible.isEmpty
-            ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.folder_open, color: gold, size: 60),
-                const SizedBox(height: 12),
-                Text(_files.isEmpty ? 'Your library is empty' : 'No matching files',
-                  style: const TextStyle(color: cream, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                Text('Add a PDF, image or document from your device.',
-                  style: TextStyle(color: cream.withOpacity(.65))),
-              ]))
+            ? SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 120),
+                  child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.folder_open, color: gold, size: 42),
+                    const SizedBox(height: 8),
+                    Text(_files.isEmpty ? 'Your library is empty' : 'No matching files',
+                      style: const TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text('Add a PDF, image or document from your device.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: cream.withOpacity(.65), fontSize: 12)),
+                    ),
+                  ])),
+                ),
+              )
             : ListView.builder(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 90),
                 itemCount: visible.length,
