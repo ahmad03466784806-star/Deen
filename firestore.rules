@@ -89,6 +89,9 @@ service cloud.firestore {
           'reporterId', 'postId', 'reason', 'createdAt'
         ])
         && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.postId is string
+        && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.authorId != request.auth.uid
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 500
