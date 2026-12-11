@@ -575,7 +575,7 @@ class HomePage extends StatelessWidget {
                     children: [
                       Text('DEEN', style: TextStyle(color: gold, fontSize: 12, letterSpacing: 2.4, fontWeight: FontWeight.w800)),
                       SizedBox(height: 2),
-                      Text('صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا', textDirection: TextDirection.rtl, style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.w700)),
+                      Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textDirection: TextDirection.rtl, style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.w700)),
                     ],
                   )),
                   IconButton(
@@ -600,7 +600,7 @@ class HomePage extends StatelessWidget {
                   border: Border.all(color: gold.withOpacity(.38)),
                 ),
                 child: const Text(
-                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                  'صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا',
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: gold, fontSize: 17, height: 1.45),
