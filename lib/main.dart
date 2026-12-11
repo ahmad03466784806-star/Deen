@@ -2042,6 +2042,59 @@ class _CommunityPageState extends State<CommunityPage> {
     }
   }
 
+  Future<void> _reportPost(String postId) async {
+    final reasonController = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: deep2,
+        title: const Text('Report post', style: TextStyle(color: cream)),
+        content: TextField(
+          controller: reasonController,
+          autofocus: true,
+          maxLength: 500,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Tell us why this post should be reviewed…',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, reasonController.text.trim()),
+            child: const Text('Submit report'),
+          ),
+        ],
+      ),
+    );
+    reasonController.dispose();
+    if (reason == null || reason.isEmpty) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('reports').add({
+        'reporterId': user.uid,
+        'postId': postId,
+        'reason': reason,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Report submitted for review.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not submit report: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _toggleLike(String postId, bool alreadyLiked) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -2187,16 +2240,20 @@ class _CommunityPageState extends State<CommunityPage> {
                           const CircleAvatar(backgroundColor: emerald, child: Icon(Icons.person, color: cream)),
                           const SizedBox(width: 10),
                           Expanded(child: Text(authorName, style: const TextStyle(color: cream, fontWeight: FontWeight.bold))),
-                          if (isOwner) PopupMenuButton<String>(
+                          PopupMenuButton<String>(
                             icon: const Icon(Icons.more_horiz, color: cream),
                             color: deep2,
                             onSelected: (v) {
                               if (v == 'edit') _editPost(doc.id, postText);
                               if (v == 'delete') _deletePost(doc.id);
+                              if (v == 'report') _reportPost(doc.id);
                             },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Edit post')),
-                              PopupMenuItem(value: 'delete', child: Text('Delete post')),
+                            itemBuilder: (_) => [
+                              if (isOwner) ...[
+                                const PopupMenuItem(value: 'edit', child: Text('Edit post')),
+                                const PopupMenuItem(value: 'delete', child: Text('Delete post')),
+                              ] else
+                                const PopupMenuItem(value: 'report', child: Text('Report post')),
                             ],
                           ),
                         ]),
