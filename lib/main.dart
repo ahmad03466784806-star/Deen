@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -71,9 +73,232 @@ class DeenApp extends StatelessWidget {
           hintStyle: TextStyle(color: cream.withOpacity(.5)),
         ),
       ),
-      home: const MainShell(),
+      home: const DeenAuthGate(),
     );
   }
+}
+
+class DeenAuthGate extends StatelessWidget {
+  const DeenAuthGate({super.key});
+
+  Future<void> _ensureProfile(User user) async {
+    final ref = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final snapshot = await ref.get();
+    if (!snapshot.exists) {
+      final name = (user.displayName ?? '').trim();
+      await ref.set({
+        'displayName': name.isEmpty ? (user.email?.split('@').first ?? 'DEEN Member') : name,
+        'photoUrl': user.photoURL,
+        'bio': '',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: deep,
+            body: Center(child: CircularProgressIndicator(color: gold)),
+          );
+        }
+        final user = snapshot.data;
+        if (user == null) return const DeenSignInPage();
+        return FutureBuilder<void>(
+          future: _ensureProfile(user),
+          builder: (context, profileSnapshot) {
+            if (profileSnapshot.hasError) {
+              return Scaffold(
+                backgroundColor: deep,
+                body: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Could not load your DEEN profile. Check your internet connection and try again.\n${profileSnapshot.error}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: cream),
+                    ),
+                  ),
+                ),
+              );
+            }
+            if (profileSnapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                backgroundColor: deep,
+                body: Center(child: CircularProgressIndicator(color: gold)),
+              );
+            }
+            return const MainShell();
+          },
+        );
+      },
+    );
+  }
+}
+
+class DeenSignInPage extends StatefulWidget {
+  const DeenSignInPage({super.key});
+  @override
+  State<DeenSignInPage> createState() => _DeenSignInPageState();
+}
+
+class _DeenSignInPageState extends State<DeenSignInPage> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _name = TextEditingController();
+  bool _register = false;
+  bool _busy = false;
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (email.isEmpty || !email.contains('@') || password.length < 6) {
+      setState(() => _error = 'Enter a valid email and password (at least 6 characters).');
+      return;
+    }
+    if (_register && _name.text.trim().length < 2) {
+      setState(() => _error = 'Please enter your name (at least 2 characters).');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      final auth = FirebaseAuth.instance;
+      UserCredential credential;
+      if (_register) {
+        credential = await auth.createUserWithEmailAndPassword(email: email, password: password);
+        await credential.user!.updateDisplayName(_name.text.trim());
+        await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
+          'displayName': _name.text.trim(),
+          'photoUrl': null,
+          'bio': '',
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        credential = await auth.signInWithEmailAndPassword(email: email, password: password);
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _error = switch (e.code) {
+        'email-already-in-use' => 'This email is already registered. Please sign in.',
+        'invalid-email' => 'Email address is not valid.',
+        'weak-password' => 'Choose a stronger password.',
+        'user-not-found' || 'wrong-password' || 'invalid-credential' => 'Email or password is incorrect.',
+        'network-request-failed' => 'Network error. Check your internet connection.',
+        _ => e.message ?? 'Sign-in failed. Please try again.',
+      });
+    } catch (e) {
+      setState(() => _error = 'Could not create your profile. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _googleSignIn() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final provider = GoogleAuthProvider()
+        ..addScope('email')
+        ..setCustomParameters({'prompt': 'select_account'});
+      if (kIsWeb) {
+        await FirebaseAuth.instance.signInWithPopup(provider);
+      } else {
+        await FirebaseAuth.instance.signInWithProvider(provider);
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _error = e.message ?? 'Google sign-in failed. Please try email sign-in.');
+    } catch (e) {
+      setState(() => _error = 'Google sign-in is unavailable on this device. Try email sign-in.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => DeenBackground(
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: DeenCard(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.mosque_outlined, color: gold, size: 54),
+                    const SizedBox(height: 10),
+                    const Text('DEEN', textAlign: TextAlign.center,
+                      style: TextStyle(color: gold, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                    const SizedBox(height: 4),
+                    Text(_register ? 'Create your account' : 'Welcome back',
+                      textAlign: TextAlign.center, style: const TextStyle(color: cream, fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 22),
+                    if (_register) ...[
+                      TextField(controller: _name, textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline))),
+                      const SizedBox(height: 12),
+                    ],
+                    TextField(controller: _email, keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email_outlined))),
+                    const SizedBox(height: 12),
+                    TextField(controller: _password, obscureText: _obscure,
+                      autofillHints: _register ? const [AutofillHints.newPassword] : const [AutofillHints.password],
+                      decoration: InputDecoration(labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off))),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                    ],
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: deep, padding: const EdgeInsets.symmetric(vertical: 14)),
+                      child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(_register ? 'Create account' : 'Sign in'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _googleSignIn,
+                      icon: const Icon(Icons.account_circle_outlined),
+                      label: const Text('Continue with Google'),
+                    ),
+                    TextButton(
+                      onPressed: _busy ? null : () => setState(() { _register = !_register; _error = null; }),
+                      child: Text(_register ? 'Already have an account? Sign in' : 'New to DEEN? Create account'),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text('Your account lets you share posts and interact with the DEEN community.',
+                      textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class MainShell extends StatefulWidget {
