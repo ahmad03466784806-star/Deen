@@ -575,7 +575,7 @@ class HomePage extends StatelessWidget {
                     children: [
                       Text('DEEN', style: TextStyle(color: gold, fontSize: 12, letterSpacing: 2.4, fontWeight: FontWeight.w800)),
                       SizedBox(height: 2),
-                      Text('Assalamu Alaikum', style: TextStyle(color: cream, fontSize: 22, fontWeight: FontWeight.w800)),
+                      Text('صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا', textDirection: TextDirection.rtl, style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.w700)),
                     ],
                   )),
                   IconButton(
