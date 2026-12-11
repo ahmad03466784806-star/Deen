@@ -598,11 +598,7 @@ class _HomeTasbihWidgetState extends State<HomeTasbihWidget> {
   @override
   void initState() {
     super.initState();
-    if (widget.initializeStorage) {
-      _load();
-    } else {
-      _loading = false;
-    }
+    _load();
   }
 
   Future<void> _load() async {
@@ -1134,7 +1130,11 @@ class _FilesPageState extends State<FilesPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.initializeStorage) {
+      _load();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _load() async {
