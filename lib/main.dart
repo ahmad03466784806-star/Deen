@@ -55,7 +55,7 @@ class DeenBootstrap extends StatefulWidget {
 class _DeenBootstrapState extends State<DeenBootstrap> {
   bool _ready = false;
   bool _starting = false;
-  String? _error;
+  bool _firebaseReady = false;
 
   @override
   void initState() {
@@ -70,36 +70,38 @@ class _DeenBootstrapState extends State<DeenBootstrap> {
       _error = null;
     });
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
+      final Future<FirebaseApp> firebaseInit = Firebase.apps.isEmpty
+          ? Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)
+          : Future<FirebaseApp>.value(Firebase.app());
+      unawaited(firebaseInit.then<void>((_) {
+        if (mounted) setState(() => _firebaseReady = true);
+      }).catchError((Object error, StackTrace stack) {
+        debugPrint('DEEN Firebase unavailable; continuing offline: $error');
+        debugPrintStack(stackTrace: stack);
+      }));
+      try {
+        await firebaseInit.timeout(const Duration(seconds: 3));
+        _firebaseReady = true;
+      } on TimeoutException {
+        debugPrint('DEEN Firebase timed out; opening offline mode.');
       }
-      if (!mounted) return;
-      setState(() {
-        _ready = true;
-        _starting = false;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(initializeQuranAudio().catchError((Object error, StackTrace stack) {
-          debugPrint('DEEN Quran audio initialization failed: $error');
-          debugPrintStack(stackTrace: stack);
-        }));
-      });
     } catch (error, stack) {
-      debugPrint('DEEN startup initialization failed: $error');
+      debugPrint('DEEN Firebase unavailable; opening offline mode: $error');
       debugPrintStack(stackTrace: stack);
-      if (!mounted) return;
-      setState(() {
-        _error = error.toString();
-        _starting = false;
-      });
     }
+    if (!mounted) return;
+    setState(() { _ready = true; _starting = false; });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(initializeQuranAudio().catchError((Object error, StackTrace stack) {
+        debugPrint('DEEN Quran audio initialization failed: $error');
+        debugPrintStack(stackTrace: stack);
+      }));
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_ready) return const DeenApp();
+    if (_ready) return DeenApp(firebaseReady: _firebaseReady);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
@@ -119,25 +121,9 @@ class _DeenBootstrapState extends State<DeenBootstrap> {
                     fontWeight: FontWeight.bold, letterSpacing: 3,
                   )),
                   const SizedBox(height: 18),
-                  if (_error == null) ...[
-                    const CircularProgressIndicator(color: Color(0xFFD9B66F)),
-                    const SizedBox(height: 12),
-                    const Text('Starting DEEN…', style: TextStyle(color: Colors.white70)),
-                  ] else ...[
-                    const Text(
-                      'DEEN could not finish starting. Check your internet connection and try again.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(_error!, textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _starting ? null : _initialize,
-                      child: const Text('Try again'),
-                    ),
-                  ],
+                  const CircularProgressIndicator(color: Color(0xFFD9B66F)),
+                  const SizedBox(height: 12),
+                  const Text('Starting DEEN…', style: TextStyle(color: Colors.white70)),
                 ],
               ),
             ),
@@ -156,7 +142,8 @@ const Color cream = Color(0xFFF4F0E6);
 
 class DeenApp extends StatelessWidget {
   final Widget? home;
-  const DeenApp({super.key, this.home});
+  final bool firebaseReady;
+  const DeenApp({super.key, this.home, this.firebaseReady = true});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -177,7 +164,7 @@ class DeenApp extends StatelessWidget {
           hintStyle: TextStyle(color: cream.withOpacity(.5)),
         ),
       ),
-      home: home ?? const MainShell(),
+      home: home ?? MainShell(firebaseReady: firebaseReady),
     );
   }
 }
@@ -409,7 +396,8 @@ class _DeenSignInPageState extends State<DeenSignInPage> {
 
 class MainShell extends StatefulWidget {
   final bool initializeServices;
-  const MainShell({super.key, this.initializeServices = true});
+  final bool firebaseReady;
+  const MainShell({super.key, this.initializeServices = true, this.firebaseReady = true});
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -453,7 +441,7 @@ class _MainShellState extends State<MainShell> {
       ? [
           const HomePage(),
           const FilesPage(),
-          const CommunityPage(),
+          CommunityPage(firebaseReady: widget.firebaseReady),
           const MorePage(),
         ]
       : [
@@ -2037,7 +2025,8 @@ class _FilesPageState extends State<FilesPage> {
 }
 
 class CommunityPage extends StatefulWidget {
-  const CommunityPage({super.key});
+  final bool firebaseReady;
+  const CommunityPage({super.key, this.firebaseReady = true});
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
@@ -2045,7 +2034,7 @@ class CommunityPage extends StatefulWidget {
 class _CommunityPageState extends State<CommunityPage> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
-  final _posts = FirebaseFirestore.instance.collection('posts');
+  CollectionReference<Map<String, dynamic>> get _posts => FirebaseFirestore.instance.collection('posts');
 
   @override
   void dispose() {
@@ -2294,6 +2283,21 @@ class _CommunityPageState extends State<CommunityPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.firebaseReady) {
+      return DeenBackground(child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: DeenCard(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_outlined, color: gold, size: 48),
+            const SizedBox(height: 12),
+            const Text('Community is offline', style: TextStyle(color: cream, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('Internet connection ke baghair Community available nahi. Home, Quran, Tasbih aur saved content offline use karein.', textAlign: TextAlign.center, style: TextStyle(color: cream)),
+          ])),
+        )),
+      ));
+    }
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, authSnapshot) {
